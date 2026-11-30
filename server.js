@@ -1,5 +1,6 @@
 const http = require('node:http');
 const {listPosts} = require('./db.js');
+const {renderHome} = require('./view.js');
 
 const server = http.createServer((req, res) =>{
 
@@ -12,10 +13,10 @@ const server = http.createServer((req, res) =>{
         return;
     }
 
+    const posts = listPosts();
     res.writeHead(200,{'Content-Type':"text/html; charset=utf-8"});
-
-    console.log("有人访问！");
-    res.end('<h1>你好啊，世界！</h1><h2>牛逼不牛逼</h2>');
+    res.end(renderHome(posts));
+    
 });
 
 server.listen(3001,() => {console.log('服务器已经启动：http://127.0.0.1:3001')});
