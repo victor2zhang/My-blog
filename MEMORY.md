@@ -47,8 +47,8 @@
 | 阶段 | 内容 | 状态 |
 |---|---|---|
 | 0 | 数据建模：posts / users / sessions | ✅ 完成 |
-| 1 | 最小 HTTP 服务，返回一段 HTML | 🔄 进行中 |
-| 2 | 接 SQLite，塞 3 条假文章，先返回 JSON | ⬜ |
+| 1 | 最小 HTTP 服务，返回一段 HTML | ✅ 完成 |
+| 2 | 接 SQLite，塞 3 条假文章，先返回 JSON | 🔄 进行中 |
 | 3 | 模板渲染，数据变成 HTML 页面 | ⬜ |
 | 4 | 表单 + POST，从浏览器写入数据库 | ⬜ |
 | 5 | 详情页 `/p/:slug`，动态路由 | ⬜ |
@@ -70,3 +70,5 @@ sessions:  token_hash, user_id, csrf_token, expires_at
 - Clash 处于 **Global 模式且 GLOBAL 组 = DIRECT** → 所有流量直连，表现像"代理没生效"
 - **VS Code 的 Git 集成 ≠ 命令行 git**，命令行需要单独安装 Git for Windows
 - 读配置文件时可能带出明文密钥（VS Code settings.json 里曾有一个 API key），要留意
+- **改端口要改 `server.listen()` 的参数**，日志里那串文字只是文案，不决定实际监听端口
+- nvm-windows 把 `C:\Program Files\nodejs` 做成了符号链接；**不能用官方安装器装 Node**，会写穿链接把两套 npm 混在一起
