@@ -51,8 +51,8 @@
 | 2 | 接 SQLite，塞 3 条假文章，先返回 JSON | ✅ 完成 |
 | 3 | 模板渲染，数据变成 HTML 页面 | 🔄 进行中 |
 | 4 | 表单 + POST，从浏览器写入数据库 | ✅ 完成 |
-| 5 | 详情页 `/p/:id`，动态路由 | 🔄 进行中 |
-| 6 | 登录：Cookie + Session | ⬜ |
+| 5 | 详情页 `/p/:id`，动态路由 | ✅ 完成 |
+| 6 | 登录：Cookie + Session | 🔄 进行中 |
 | 7 | 编辑 / 删除 / 草稿状态 | ⬜ |
 | 8 | 测试 + 部署到 Ubuntu VPS | ⬜ |
 
@@ -74,3 +74,4 @@ sessions:  token_hash, user_id, csrf_token, expires_at
 - nvm-windows 把 `C:\Program Files\nodejs` 做成了符号链接；**不能用官方安装器装 Node**，会写穿链接把两套 npm 混在一起
 - `return` 必须写在**处理请求的外层函数**里；写在 `req.on('end', ...)` 回调里面的 return 只结束回调，外层会继续执行并重复发响应 → `ERR_HTTP_HEADERS_SENT` 进程崩溃
 - HTTP 头参数 `charset = utf-8` 里 `=` 两边不能有空格，解析器会把参数名和值切错
+- **状态码写错不会报错**：详情页误写成 400，浏览器照样渲染内容，肉眼完全看不出；要用 F12 → Network 核对

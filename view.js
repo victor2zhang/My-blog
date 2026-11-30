@@ -12,7 +12,7 @@ function renderHome(posts){
     for(const post of posts){
         items += `
             <li>
-                <h2>${escapeHtml(post.title)}</h2>
+                <h2><a href="/p/${post.id}">${escapeHtml(post.title)}</a></h2>
                 <p>${escapeHtml(post.body)}</p>
             </li>
         `;
@@ -31,6 +31,25 @@ function renderHome(posts){
   </ul>
 </body>
 </html>`;
+}
+
+function renderPost(post){
+    return/*html*/`
+    <!doctype html>
+    <html lang="zh-CN">
+    <head>
+      <meta charset="UTF-8">
+      <title>${escapeHtml(post.title)}</title>
+    </head>
+    <body>
+      <article>
+        <h1>${escapeHtml(post.title)}</h1>
+        <p>${escapeHtml(post.body)}</p>
+      </article>
+      <p><a href="/">返回首页</a></p>
+    </body>
+    </html>
+    `;
 }
 
 function renderNewForm(){
@@ -60,4 +79,4 @@ function renderNewForm(){
 }
 
 
-    module.exports = {renderHome, renderNewForm};
+    module.exports = {renderHome, renderNewForm, renderPost};

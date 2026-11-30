@@ -27,4 +27,8 @@ function createPost(title,body){
     db.prepare(`INSERT INTO posts(title,body) VALUES (?,?)`).run(title,body);
 }
 
-module.exports = { listPosts, createPost};
+function getPostById(id){
+    return db.prepare(`SELECT id,title,body FROM posts WHERE id =?`).get(id);
+}
+
+module.exports = { listPosts, createPost, getPostById};
