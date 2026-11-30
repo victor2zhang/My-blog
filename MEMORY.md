@@ -50,8 +50,8 @@
 | 1 | 最小 HTTP 服务，返回一段 HTML | ✅ 完成 |
 | 2 | 接 SQLite，塞 3 条假文章，先返回 JSON | ✅ 完成 |
 | 3 | 模板渲染，数据变成 HTML 页面 | 🔄 进行中 |
-| 4 | 表单 + POST，从浏览器写入数据库 | ⬜ |
-| 5 | 详情页 `/p/:slug`，动态路由 | ⬜ |
+| 4 | 表单 + POST，从浏览器写入数据库 | ✅ 完成 |
+| 5 | 详情页 `/p/:id`，动态路由 | 🔄 进行中 |
 | 6 | 登录：Cookie + Session | ⬜ |
 | 7 | 编辑 / 删除 / 草稿状态 | ⬜ |
 | 8 | 测试 + 部署到 Ubuntu VPS | ⬜ |
@@ -72,3 +72,5 @@ sessions:  token_hash, user_id, csrf_token, expires_at
 - 读配置文件时可能带出明文密钥（VS Code settings.json 里曾有一个 API key），要留意
 - **改端口要改 `server.listen()` 的参数**，日志里那串文字只是文案，不决定实际监听端口
 - nvm-windows 把 `C:\Program Files\nodejs` 做成了符号链接；**不能用官方安装器装 Node**，会写穿链接把两套 npm 混在一起
+- `return` 必须写在**处理请求的外层函数**里；写在 `req.on('end', ...)` 回调里面的 return 只结束回调，外层会继续执行并重复发响应 → `ERR_HTTP_HEADERS_SENT` 进程崩溃
+- HTTP 头参数 `charset = utf-8` 里 `=` 两边不能有空格，解析器会把参数名和值切错

@@ -23,4 +23,8 @@ function listPosts() {
   return db.prepare(`SELECT id, title, body FROM posts ORDER BY id`).all();
 }
 
-module.exports = { listPosts };
+function createPost(title,body){
+    db.prepare(`INSERT INTO posts(title,body) VALUES (?,?)`).run(title,body);
+}
+
+module.exports = { listPosts, createPost};

@@ -33,5 +33,31 @@ function renderHome(posts){
 </html>`;
 }
 
+function renderNewForm(){
+    return`<!doctype html><html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>写文章</title>
+</head>
+<body>
+  <h1>写新文章</h1>
+  <form method="post" action="/new">
+    <p>
+      <label>标题<br>
+        <input name="title" required>
+      </label>
+    </p>
+    <p>
+      <label>正文<br>
+        <textarea name="body" rows="10" required></textarea>
+      </label>
+    </p>
+    <button type="submit">发布</button>
+  </form>
+  <p><a href="/">返回首页</a></p>
+</body>
+</html>`;
+}
 
-    module.exports = {renderHome};
+
+    module.exports = {renderHome, renderNewForm};
