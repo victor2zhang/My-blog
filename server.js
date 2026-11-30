@@ -2,6 +2,8 @@ const http = require('node:http');
 const {listPosts} = require('./db.js');
 const {renderHome} = require('./view.js');
 
+const port = 3002;
+
 const server = http.createServer((req, res) =>{
 
     if(req.url === '/data'){
@@ -19,4 +21,4 @@ const server = http.createServer((req, res) =>{
     
 });
 
-server.listen(3001,() => {console.log('服务器已经启动：http://127.0.0.1:3001')});
+server.listen(port,() => {console.log(`服务器已经启动：http://127.0.0.1:${port}`)});

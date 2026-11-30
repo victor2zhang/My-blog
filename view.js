@@ -1,11 +1,19 @@
+function escapeHtml(text){
+    return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
 function renderHome(posts){
     let items = '';
 
     for(const post of posts){
         items += `
             <li>
-                <h2>${post.title}</h2>
-                <p>${post.body}</p>
+                <h2>${escapeHtml(post.title)}</h2>
+                <p>${escapeHtml(post.body)}</p>
             </li>
         `;
     }
