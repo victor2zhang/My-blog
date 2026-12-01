@@ -4,9 +4,11 @@
   "private": true,
   "description": "全栈学习版博客：node:http + node:sqlite，零运行时依赖",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "tsc --noEmit -p jsconfig.json"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
   }
 }

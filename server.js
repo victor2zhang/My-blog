@@ -18,6 +18,7 @@ const server = http.createServer((req, res) =>{
 
     const token = getCookie(req,'sid');
     const userId = getSessionUserId(token);
+    const user = userId ? getUserById(userId) : null;
 
     if(req.method === 'GET' && req.url ==='/login'){
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -48,6 +49,16 @@ const server = http.createServer((req, res) =>{
             });
             return;
 
+    }
+
+    if(req.method === 'POST' && req.url ==='/logout'){
+        destroySession(token);
+        res.writeHead(303,{
+            Location:'/',
+            'Set-Cookie':'sid=;Path=/;Max-Age=0',
+        });
+        res.end();
+        return;
     }
 
     const needLogin = req.url === '/new';
@@ -112,7 +123,7 @@ const server = http.createServer((req, res) =>{
 
     const posts = listPosts();
     res.writeHead(200,{'Content-Type':"text/html; charset=utf-8"});
-    res.end(renderHome(posts));
+    res.end(renderHome(posts,user));
     
 });
 

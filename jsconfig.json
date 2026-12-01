@@ -3,7 +3,10 @@
     "target": "ES2022",
     "module": "commonjs",
     "checkJs": true,
-    "allowJs": true
+    "allowJs": true,
+    "noImplicitAny": false,
+    "strict": false,
+    "types": ["node"]
   },
   "typeAcquisition": {
     "enable": true,

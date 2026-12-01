@@ -6,7 +6,7 @@ function escapeHtml(text){
         .replace(/"/g, '&quot;');
 }
 
-function renderHome(posts){
+function renderHome(posts, user = null){
     let items = '';
 
     for(const post of posts){
@@ -18,6 +18,11 @@ function renderHome(posts){
         `;
     }
 
+    const nav = user 
+      ? `<a href="/new">写文章</a> ｜
+       <form method="post" action="/logout" style="display:inline"><button type="submit">退出登录</button></form>`
+      : `<a href="/login">登录</a>`;
+
     return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -26,6 +31,7 @@ function renderHome(posts){
 </head>
 <body>
   <h1>我的博客</h1>
+  <p>${nav}</p>
   <ul class="post-list">
     ${items}
   </ul>
