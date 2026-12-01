@@ -1,9 +1,22 @@
 const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
 const {listPosts, createPost, getPostById,findUserByUserName,getUserById, updatePost,deletePost} = require('./db.js');
 const {renderHome, renderNewForm, renderPost,renderLogin,renderEditForm} = require('./view.js');
 const {hashPassword,verifyPassword,createSession,getSessionUserId,destroySession} = require('./auth.js');
 
 const port = 3002;
+
+const PUBLIC_DIR = path.join(__dirname,'public');
+
+const MIME={
+    '.html':'text/html;charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.ico': 'image/x-icon',
+}
 
 function getCookie(req,name){
     const raw = req.headers.cookie || '';
@@ -14,7 +27,34 @@ function getCookie(req,name){
     return null;
 }
 
+function serverStatic(res,urlPath){
+    const rel = urlPath.replace(/^\/+/, '');
+    const filePath = path.normalize(path.join(PUBLIC_DIR,rel));
+
+    if (!filePath.startsWith(PUBLIC_DIR)) return false;
+
+
+    //如果文件不存在，或者是目录，那么给后面
+    if(!fs.existsSync(filePath)) return false;
+    if(!fs.statSync(filePath).isFile()) return false;
+
+    const ext = path.extname(filePath).toLowerCase();
+    res.writeHead(200,{'Content-Type':MIME[ext] || 'application/octet-stream'});
+
+
+    //流式发送文件内容
+    fs.createReadStream(filePath).pipe(res);
+
+    //告诉已经处理完毕了
+    return true;
+
+}
+
 const server = http.createServer((req, res) =>{
+
+    //有文件，就直接发，不用走路由
+    const pathname = req.url.split('?')[0];
+    if (serverStatic(res,pathname)) return;
 
     const token = getCookie(req,'sid');
     const userId = getSessionUserId(token);
@@ -164,9 +204,16 @@ const server = http.createServer((req, res) =>{
         return;
     }
 
-    const posts = listPosts();
-    res.writeHead(200,{'Content-Type':"text/html; charset=utf-8"});
-    res.end(renderHome(posts,user));
+
+    if(req.method === 'GET' && req.url === '/'){
+        const posts = listPosts();
+        res.writeHead(200,{'Content-Type':"text/html; charset=utf-8"});
+        res.end(renderHome(posts,user));
+        }
+
+    res.writeHead(404,{'Content-Type': 'text/plain; charset=utf-8'});
+    res.end('404 not found');
+    return;
     
 });
 
