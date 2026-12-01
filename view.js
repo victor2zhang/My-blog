@@ -78,5 +78,27 @@ function renderNewForm(){
 </html>`;
 }
 
+function renderLogin(error){
+  return /*html*/`
+    <!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>登录</title>
+</head>
+<body>
+  <h1>管理员登陆</h1>
+  ${error ?`<p style="color:#c00">${escapeHtml(error)}</p>` : ''}
+  <form method="post" action="/login">
+    <p><label>用户名<br><input name="username" required></label></p>
+    <p><label>密码<br><input name="password" type="password" required></label></p>
+    <button type="submit">登录</button>
+    </form>
+    <p><a href="/">返回首页</a></p>
+  </p>
+</body>
+  `
+}
 
-    module.exports = {renderHome, renderNewForm, renderPost};
+
+    module.exports = {renderHome, renderNewForm, renderPost,renderLogin};

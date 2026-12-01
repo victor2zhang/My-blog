@@ -1,4 +1,5 @@
 const { DatabaseSync } = require('node:sqlite');
+const {hashPassword} = require('./auth');
 
 const db = new DatabaseSync('blog.db');
 
@@ -9,6 +10,21 @@ db.exec(`
         body    TEXT NOT NULL
     )
     `);
+db.exec(`
+    CREATE TABLE IF NOT EXISTS users(
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        username        TEXT NOT NULL UNIQUE,
+        password_hash   TEXT NOT NULL
+    )
+    `);
+
+const userRow = db.prepare(`SELECT COUNT(*) AS n FROM users`).get();
+
+if(userRow.n===0){
+    createUser('admin',hashPassword('admin123'));
+    console.log('已创建默认管理员：admin/admin123');
+    console.log('请您改成自己的密码！');
+}
 
 const { n } = db.prepare('SELECT COUNT(*) AS n FROM posts').get();
 
@@ -31,4 +47,16 @@ function getPostById(id){
     return db.prepare(`SELECT id,title,body FROM posts WHERE id =?`).get(id);
 }
 
-module.exports = { listPosts, createPost, getPostById};
+function findUserByUserName(username){
+    return db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+}
+
+function createUser(username,passwordHash){
+    db.prepare(`INSERT INTO users(username,password_hash) VALUES (?,?)`).run(username,passwordHash);
+}
+
+function getUserById(id){
+    return db.prepare(`SELECT id, username FROM users WHERE id=?`).get(id);
+}
+
+module.exports = { listPosts, createPost, getPostById,findUserByUserName,createUser,getUserById};
