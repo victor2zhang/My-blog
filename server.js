@@ -27,6 +27,19 @@ function getCookie(req,name){
     return null;
 }
 
+
+//序列化json并发送给浏览器的函数
+function json(res,status,data){
+    const body = JSON.stringify(data);
+    res.writeHead(status,{
+        'Content-Type':'application/json;charset=utf-8',
+        'Content-Length':Buffer.byteLength(body),
+
+    });
+    res.end(body);
+    return;
+}
+
 function serverStatic(res,urlPath){
     const rel = urlPath.replace(/^\/+/, '');
     const filePath = path.normalize(path.join(PUBLIC_DIR,rel));
@@ -204,11 +217,23 @@ const server = http.createServer((req, res) =>{
         return;
     }
 
+    if(req.method === 'GET' && pathname === '/api/posts'){
+        return json(res,200,listPosts());
+    }
+
+    if(req.method === 'GET' && pathname.startsWith('/api/posts/')){
+        const id = Number(pathname.split('/')[3]);
+        const post = getPostById(id);
+        if(!post) return json(res,404,{error:'文章不存在！'});
+        return json(res,200,post);
+    }
+
 
     if(req.method === 'GET' && req.url === '/'){
         const posts = listPosts();
         res.writeHead(200,{'Content-Type':"text/html; charset=utf-8"});
         res.end(renderHome(posts,user));
+        return;
         }
 
     res.writeHead(404,{'Content-Type': 'text/plain; charset=utf-8'});
