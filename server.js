@@ -169,19 +169,8 @@ const server = http.createServer((req, res) =>{
         return;
     }
 
-    if(req.url?.startsWith('/p/')){
-        const id = Number(req.url.split('/')[2]);
-        const post = getPostById(id);
-
-        if(!post){
-            res.writeHead(404,{'Content-Type':'text/html; charset=utf-8'});
-            res.end(`<h1>404</h1><p>这篇文章不存在。</p><p><a href="/">回首页</a></p>`);
-            return;
-        }
-
-        res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});
-        res.end(renderPost(post));
-        return;
+    if(req.method === 'GET' && pathname.startsWith('/p/')){
+        return serverStatic(res,'/post.html');
     }
 
     //编辑

@@ -10,9 +10,9 @@
 |---|---|---|
 | 1 | 后端支持静态文件 | ✅ 完成 |
 | 2 | 加只读 API | ✅ 完成 |
-| 3 | 首页改成前端渲染 | 🔄 进行中 |
-| 4 | 详情页 | ⬜ |
-| 5 | 登录 | ⬜ |
+| 3 | 首页改成前端渲染 | ✅ 完成 |
+| 4 | 详情页 | ✅ 完成 |
+| 5 | 登录 | 🔄 进行中 |
 | 6 | 写文章 | ⬜ |
 | 7 | 编辑 + 删除 | ⬜ |
 | 8 | CSS 美化 | ⬜ |
@@ -246,7 +246,99 @@ init().catch((err) => {
 
 ## 第 4 步：详情页
 
-（待填写）
+### 目标
+
+`/p/2` 地址不变，但页面变成"空壳 + 前端 fetch"。
+
+### 要改的文件
+
+- `server.js`：`/p/` 路由改成返回 `post.html` 这个壳
+- 新建 `public/post.html`
+- 新建 `public/post.js`
+
+### 关键代码
+
+**server.js**：
+
+```js
+if (req.method === 'GET' && pathname.startsWith('/p/')) {
+    return serverStatic(res, '/post.html');
+}
+```
+
+**public/post.html**：
+
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文章</title>
+</head>
+<body>
+    <p><a href="/">← 返回首页</a></p>
+
+    <h1 id="post-title"></h1>
+    <div id="post-body"></div>
+    <p id="error" hidden></p>
+
+    <script src="/post.js"></script>
+</body>
+</html>
+```
+
+**public/post.js**：
+
+```js
+(function () {
+    const titleEl = document.getElementById('post-title');
+    const bodyEl = document.getElementById('post-body');
+    const errorBox = document.getElementById('error');
+
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        }[ch]));
+    }
+
+    async function init() {
+        const id = location.pathname.split('/')[2];
+        const res = await fetch('/api/posts/' + id);
+        if (!res.ok) throw new Error('文章不存在');
+
+        const post = await res.json();
+        document.title = post.title + ' · 我的博客';
+        titleEl.textContent = post.title;
+        bodyEl.textContent = post.body;
+    }
+
+    init().catch((err) => {
+        errorBox.textContent = '加载失败：' + err.message;
+        errorBox.hidden = false;
+    });
+})();
+```
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | 首页点标题 | `/p/2` 显示文章 |
+| 2 | 查看网页源代码 | 只有空壳，没有内容 |
+| 3 | `/p/999` | "加载失败：文章不存在" |
+| 4 | F12 → Network | `GET /api/posts/2` |
+
+### 这步学到的概念
+
+- **`location.pathname`**：浏览器当前路径
+- **`res.ok`**：`fetch` 不会因为 404 而报错，要自己判断
+- **服务端只发壳**：URL 保持漂亮，内容交给前端
+- **404 语义变弱**：`/p/999` 页面本身仍是 200（这是分离的代价）
+
+### 笔记
+
+（在这里写你自己的理解或疑问）
 
 ## 第 5 步：登录
 
