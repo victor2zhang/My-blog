@@ -43,6 +43,14 @@ function createPost(title,body){
     db.prepare(`INSERT INTO posts(title,body) VALUES (?,?)`).run(title,body);
 }
 
+function updatePost(id,title,body){
+    db.prepare(`UPDATE posts SET title = ?, body = ? WHERE id = ?`).run(title,body,id);
+}
+
+function deletePost(id){
+    db.prepare(`DELETE FROM posts WHERE id = ?`).run(id);
+}
+
 function getPostById(id){
     return db.prepare(`SELECT id,title,body FROM posts WHERE id =?`).get(id);
 }
@@ -59,4 +67,4 @@ function getUserById(id){
     return db.prepare(`SELECT id, username FROM users WHERE id=?`).get(id);
 }
 
-module.exports = { listPosts, createPost, getPostById,findUserByUserName,createUser,getUserById};
+module.exports = { listPosts, createPost, getPostById,findUserByUserName,createUser,getUserById,updatePost,deletePost};

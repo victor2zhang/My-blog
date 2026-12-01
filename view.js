@@ -10,13 +10,25 @@ function renderHome(posts, user = null){
     let items = '';
 
     for(const post of posts){
+      const actions = user
+  ? `<p>
+       <a href="/edit/${post.id}">编辑</a>
+       <form method="post" action="/delete/${post.id}" style="display:inline"
+             onsubmit="return confirm('确定删除这篇文章吗？')">
+         <button type="submit">删除</button>
+       </form>
+     </p>`
+  : '';
         items += `
             <li>
                 <h2><a href="/p/${post.id}">${escapeHtml(post.title)}</a></h2>
                 <p>${escapeHtml(post.body)}</p>
+                ${actions}
             </li>
         `;
     }
+
+    
 
     const nav = user 
       ? `<a href="/new">写文章</a> ｜
@@ -106,5 +118,29 @@ function renderLogin(error){
   `
 }
 
+function renderEditForm(post){
+  return /*html*/`
+  <!doctype html>
+  <html lang="zh-CN>
+  <head>
+    <meta charset="utf-8">
+  <title>编辑：${escapeHtml(post.title)}</title>
+  </head>
+  <body>
+  <h1>编辑文章</h1>
+  <form method="post" action="/edit/${post.id}">
+    <p><label>标题<br>
+      <input name="title" value="${escapeHtml(post.title)}" required>
+    </label></p>
+    <p><label>正文<br>
+      <textarea name="body" rows="10" required>${escapeHtml(post.body)}</textarea>
+    </label></p>
+    <button type="submit">保存</button>
+  </form>
+  <p><a href="/p/${post.id}">取消</a></p>
+</body>
+</html>`;
+}
 
-    module.exports = {renderHome, renderNewForm, renderPost,renderLogin};
+
+    module.exports = {renderHome, renderNewForm, renderPost,renderLogin,renderEditForm};

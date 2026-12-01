@@ -1,6 +1,6 @@
 const http = require('node:http');
-const {listPosts, createPost, getPostById,findUserByUserName,getUserById} = require('./db.js');
-const {renderHome, renderNewForm, renderPost,renderLogin} = require('./view.js');
+const {listPosts, createPost, getPostById,findUserByUserName,getUserById, updatePost,deletePost} = require('./db.js');
+const {renderHome, renderNewForm, renderPost,renderLogin,renderEditForm} = require('./view.js');
 const {hashPassword,verifyPassword,createSession,getSessionUserId,destroySession} = require('./auth.js');
 
 const port = 3002;
@@ -61,7 +61,11 @@ const server = http.createServer((req, res) =>{
         return;
     }
 
-    const needLogin = req.url === '/new';
+    const needLogin = 
+        req.url === '/new' ||
+        req.url.startsWith('/edit/')||
+        req.url.startsWith('/delete/')
+        ;
 
     if(needLogin && !userId){
         res.writeHead(303, { Location: '/login' });
@@ -96,6 +100,20 @@ const server = http.createServer((req, res) =>{
     
     };
 
+    if(req.method === 'GET' && req.url.startsWith('/edit/')){
+        const id = Number(req.url.split('/')[2]);
+        const post = getPostById(id);
+
+        if(!post){
+            res.writeHead(404,{'Content-Type':'text/html;charset=utf-8'});
+            res.end('<h1>404</h1><p>文章不存在。</p>');
+            return;
+        }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(renderEditForm(post));
+        return;
+    }
+
     if(req.url?.startsWith('/p/')){
         const id = Number(req.url.split('/')[2]);
         const post = getPostById(id);
@@ -108,6 +126,31 @@ const server = http.createServer((req, res) =>{
 
         res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});
         res.end(renderPost(post));
+        return;
+    }
+
+    //编辑
+    if(req.method === 'POST' && req.url.startsWith('/edit/')){
+        const id = Number(req.url.split('/')[2]);
+        let raw = '';
+        req.on('data',(chunk)=>{
+            raw = raw +chunk;
+        })
+
+        req.on('end',()=>{
+            const params = new URLSearchParams(raw);
+            updatePost(id,params.get('title'),params.get('body'));
+            res.writeHead(303, { Location: `/p/${id}` });
+            res.end();
+        })
+        return;
+    }
+
+    if(req.method === 'POST' && req.url.startsWith('/delete/')){
+        const id = Number(req.url.split('/')[2]);
+        deletePost(id);
+        res.writeHead(303, { Location: '/' });
+        res.end();
         return;
     }
 
