@@ -1,6 +1,21 @@
 (function(){
     const list = document.getElementById('post-list');
     const errorBox = document.getElementById('error');
+    const nav = document.getElementById('nav');
+
+    function renderNav(user){
+        if(user){
+            nav.innerHTML=`<span>你好，${escapeHtml(user.username)}</span>
+                <button id="logout">退出</button>`;
+            document.getElementById('logout').addEventListener('click',async()=>{
+                await fetch('/api/logout',{method:'POST'});
+                location.reload();
+            });
+        }else{
+            nav.innerHTML = `<a href="/login">登录</a>`;
+        }
+
+    }
 
     function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => ({
@@ -9,6 +24,10 @@
     }
 
     async function init(){
+        const meRes = await fetch('/api/me');
+        const me = await meRes.json();
+        renderNav(me.user);
+
         const res = await fetch('/api/posts');
         const posts = await res.json();
 

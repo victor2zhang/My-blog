@@ -75,47 +75,41 @@ const server = http.createServer((req, res) =>{
     const userId = getSessionUserId(token);
     const user = userId ? getUserById(userId) : null;
 
-    if(req.method === 'GET' && req.url ==='/login'){
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(renderLogin(''));
-        return;
+    if(req.method === 'GET' && pathname ==='/api/me'){
+        return json(res,200,{user});
     }
 
-    if(req.method === 'POST' && req.url ==='/login'){
+    if(req.method === 'POST' && pathname ==='/api/login'){
         let raw = '';
-        req.on('data', (chunk) => { raw = raw + chunk; });
+        req.on('data',(chunk)=>{raw = raw+chunk});
         req.on('end',()=>{
-            const params = new URLSearchParams(raw);
-            const username = params.get('username');
-            const password = params.get('password');
-            const user = findUserByUserName(username);
+            const form = new URLSearchParams(raw);
+            const found = findUserByUserName(form.get('username'));
 
-            if (!user || !verifyPassword(password, user.password_hash)) {
-            res.writeHead(401, { 'Content-Type': 'text/html; charset=utf-8' });
-            res.end(renderLogin('用户名或密码不正确'));
-             return;
-         }
-            const newToken = createSession(user.id);
-            res.writeHead(303,{
-                  Location:'/',
-                  'Set-Cookie':`sid=${newToken};Path=/;Httponly`,
-               });
-                res.end();
-            });
-            return;
+            if(!found || !verifyPassword(form.get('password'),found.password_hash)){
+                json(res,401,{error:'用户名或密码不正确！'});
+                return;
+            }
 
-    }
-
-    if(req.method === 'POST' && req.url ==='/logout'){
-        destroySession(token);
-        res.writeHead(303,{
-            Location:'/',
-            'Set-Cookie':'sid=;Path=/;Max-Age=0',
+            const newToken = createSession(found.id);
+            res.setHeader('Set-Cookie',`sid=${newToken};Path=/;HttpOnly;SameSite=Lax`);
+            json(res,200,{user:{id: found.id, username: found.username}});
         });
-        res.end();
         return;
     }
 
+    if(req.method === 'POST' && pathname === '/api/logout'){
+        destroySession(token);
+        res.setHeader('Set-Cookie','sid=;Path=/;Max-Age=0');
+        return json(res,200,{ok:true});
+    }
+    
+    
+    if(req.method === 'GET' && pathname ==='/login'){
+        return serverStatic(res, '/login.html');
+    }
+
+ 
     const needLogin = 
         req.url === '/new' ||
         req.url.startsWith('/edit/')||

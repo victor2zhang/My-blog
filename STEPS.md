@@ -12,7 +12,7 @@
 | 2 | 加只读 API | ✅ 完成 |
 | 3 | 首页改成前端渲染 | ✅ 完成 |
 | 4 | 详情页 | ✅ 完成 |
-| 5 | 登录 | 🔄 进行中 |
+| 5 | 登录 | ✅ 完成 |
 | 6 | 写文章 | ⬜ |
 | 7 | 编辑 + 删除 | ⬜ |
 | 8 | CSS 美化 | ⬜ |
@@ -342,7 +342,105 @@ if (req.method === 'GET' && pathname.startsWith('/p/')) {
 
 ## 第 5 步：登录
 
-（待填写）
+### 目标
+
+浏览器端登录，导航显示登录状态。
+
+### 后端
+
+三个接口：
+
+```js
+// 我是谁
+if (req.method === 'GET' && pathname === '/api/me') {
+    return json(res, 200, { user });
+}
+
+// 登录
+if (req.method === 'POST' && pathname === '/api/login') {
+    let raw = '';
+    req.on('data', (chunk) => { raw = raw + chunk; });
+    req.on('end', () => {
+        const form = new URLSearchParams(raw);
+        const found = findUserByUserName(form.get('username'));
+
+        if (!found || !verifyPassword(form.get('password'), found.password_hash)) {
+            json(res, 401, { error: '用户名或密码不正确' });
+            return;
+        }
+
+        const newToken = createSession(found.id);
+        res.setHeader('Set-Cookie', `sid=${newToken}; Path=/; HttpOnly; SameSite=Lax`);
+        json(res, 200, { user: { id: found.id, username: found.username } });
+    });
+    return;
+}
+
+// 登出
+if (req.method === 'POST' && pathname === '/api/logout') {
+    destroySession(token);
+    res.setHeader('Set-Cookie', 'sid=; Path=/; Max-Age=0');
+    return json(res, 200, { ok: true });
+}
+```
+
+`/login` 页面改成静态壳：
+
+```js
+if (req.method === 'GET' && pathname === '/login') {
+    return serverStatic(res, '/login.html');
+}
+```
+
+### 前端
+
+- `public/login.html`：表单
+- `public/login.js`：提交到 `/api/login`
+- `public/index.html`：加 `<nav id="nav"></nav>`
+- `public/app.js`：`renderNav(user)` + 退出按钮
+
+关键代码：
+
+```js
+const form = /** @type {HTMLFormElement} */ (document.getElementById('login-form'));
+
+form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const data = new FormData(form);
+    const body = new URLSearchParams();
+    for (const [key, value] of data) {
+        body.append(key, String(value));
+    }
+
+    const res = await fetch('/api/login', { method: 'POST', body });
+    if (!res.ok) { /* 显示错误 */ return; }
+    location.href = '/';
+});
+```
+
+### 踩过的坑
+
+| 坑 | 表现 | 原因 |
+|---|---|---|
+| JSDoc 标注位置 | 类型报错不变 | `@type` 写在 `const` 上只声明类型，不转换；要用 `(/** @type {T} */ (表达式))` 强转 |
+| `serverStatic(200, '/login')` | `/login` 永久挂起 | 参数传反，函数返回 false 但没人发响应 |
+| `location.reload;` | 退出后不刷新 | 少了 `()` |
+| `nav.innerHTML == ...` | 登录链接不显示 | `==` 比较，不是赋值 |
+| `userName` 拼写 | 前后端字段对不上 | 应为 `username` |
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | 未登录首页 | 导航「登录」 |
+| 2 | 错误密码 | 「用户名或密码不正确」 |
+| 3 | 正确密码 | 跳首页，导航「你好，admin 退出」 |
+| 4 | 点退出 | 变回「登录」 |
+
+### 笔记
+
+（在这里写你自己的理解或疑问）
 
 ## 第 6 步：写文章
 
