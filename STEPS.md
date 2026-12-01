@@ -153,7 +153,96 @@ if (req.method === 'GET' && pathname.startsWith('/api/posts/')) {
 
 ## 第 3 步：首页改成前端渲染
 
-（待填写）
+### 目标
+
+首页不再由服务器拼 HTML，改成静态页面 + `fetch` 拿数据。
+
+### 要改的文件
+
+- `server.js`：`serveStatic` 里让 `/` 指向 `index.html`
+- `server.js`：删掉旧的首页路由（`if (req.method === 'GET' && req.url === '/')`）
+- 新建 `public/index.html`
+- 新建 `public/app.js`
+
+### 关键代码
+
+**server.js —— serveStatic 第一行**：
+
+```js
+const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+```
+
+**public/index.html**：
+
+```html
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的博客</title>
+</head>
+<body>
+    <h1>我的博客</h1>
+
+    <ul id="post-list"></ul>
+    <p id="error" hidden></p>
+
+    <!-- 必须放在 body 最后：脚本执行时元素才存在 -->
+    <script src="/app.js"></script>
+</body>
+</html>
+```
+
+**public/app.js**：
+
+```js
+const list = document.getElementById('post-list');
+const errorBox = document.getElementById('error');
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+}
+
+async function init() {
+    const res = await fetch('/api/posts');
+    const posts = await res.json();
+
+    list.innerHTML = posts
+        .map((post) => `<li><a href="/p/${post.id}">${escapeHtml(post.title)}</a></li>`)
+        .join('');
+}
+
+init().catch((err) => {
+    errorBox.textContent = '加载失败：' + err.message;
+    errorBox.hidden = false;
+});
+```
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | 访问 `/` | 8 篇文章标题，可点击 |
+| 2 | F12 → Network | 有 `GET /api/posts`，状态 200 |
+| 3 | 右键 → 查看网页源代码 | **只有骨架，没有文章内容** |
+| 4 | 禁用 JS 后刷新 | 页面空白（这就是 SEO 的代价） |
+
+### 这步学到的概念
+
+- **`<script>` 必须放在 body 最后**（或加 `defer`），否则元素还没解析出来
+- **浏览器 vs 服务器**：`document`、`fetch` 是浏览器能力，Node 里没有
+- **`async` / `await`**：等异步操作完成
+- **`fetch` + `res.json()`**：发请求、解析响应
+- **`map` + `join`**：数组 → HTML 字符串
+- **`innerHTML`**：把字符串当 HTML 插入
+- **`escapeHtml`**：前端也必须转义，防止标题里的标签被执行
+
+### 笔记
+
+（在这里写你自己的理解或疑问）
 
 ## 第 4 步：详情页
 

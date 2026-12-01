@@ -41,7 +41,9 @@ function json(res,status,data){
 }
 
 function serverStatic(res,urlPath){
-    const rel = urlPath.replace(/^\/+/, '');
+    const rel = urlPath === '/' ? 'index.html' :urlPath.replace(/^\/+/, '');
+    //const rel = urlPath.replace(/^\/+/, '');
+
     const filePath = path.normalize(path.join(PUBLIC_DIR,rel));
 
     if (!filePath.startsWith(PUBLIC_DIR)) return false;
@@ -228,13 +230,6 @@ const server = http.createServer((req, res) =>{
         return json(res,200,post);
     }
 
-
-    if(req.method === 'GET' && req.url === '/'){
-        const posts = listPosts();
-        res.writeHead(200,{'Content-Type':"text/html; charset=utf-8"});
-        res.end(renderHome(posts,user));
-        return;
-        }
 
     res.writeHead(404,{'Content-Type': 'text/plain; charset=utf-8'});
     res.end('404 not found');
