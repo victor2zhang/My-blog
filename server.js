@@ -1,9 +1,8 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const {listPosts, createPost, getPostById,findUserByUserName,getUserById, updatePost,deletePost} = require('./db.js');
-const {renderHome, renderNewForm, renderPost,renderLogin,renderEditForm} = require('./view.js');
-const {hashPassword,verifyPassword,createSession,getSessionUserId,destroySession} = require('./auth.js');
+const { listPosts, createPost, getPostById, findUserByUserName, getUserById, updatePost, deletePost } = require('./db.js');
+const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
 
@@ -110,11 +109,9 @@ const server = http.createServer((req, res) =>{
     }
 
  
-    const needLogin = 
-        req.url === '/new' ||
-        req.url.startsWith('/edit/')||
-        req.url.startsWith('/delete/')
-        ;
+    const needLogin =
+        pathname === '/new' ||
+        pathname.startsWith('/edit/');
 
     if(needLogin && !userId){
         res.writeHead(303, { Location: '/login' });
@@ -126,8 +123,8 @@ const server = http.createServer((req, res) =>{
         return serverStatic(res, '/new.html');
     }
 
-    if(req.method === 'GET' && req.url.startsWith('/edit/')){
-        return serverStatic(res,'./edit.html');
+    if(req.method === 'GET' && pathname.startsWith('/edit/')){
+        return serverStatic(res,'/edit.html');
     }
 
     if(req.method === 'GET' && pathname.startsWith('/p/')){
@@ -136,16 +133,6 @@ const server = http.createServer((req, res) =>{
 
     
     
-
-    if(req.url === '/data'){
-        console.log('您已打开数据页面');
-
-        const posts = listPosts(); 
-        res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
-        res.end(JSON.stringify(posts));
-        return;
-    }
-
 
     //删除以及编辑
     const m = pathname.match(/^\/api\/posts\/(\d+)$/);

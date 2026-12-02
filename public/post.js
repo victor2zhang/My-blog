@@ -4,12 +4,6 @@
     const bodyEl = document.getElementById('post-body');
     const errorBox = document.getElementById('error');
 
-    function escapeHtml(value) {
-        return String(value).replace(/[&<>"']/g, (ch) => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-        }[ch]));
-    }
-
     async function init(){
         const id = location.pathname.split('/')[2];
 
