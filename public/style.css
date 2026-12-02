@@ -1,0 +1,251 @@
+/* ==========================================================================
+   我的博客 —— 样式表
+   纯手写，无框架。改配色只改 :root 里的变量。
+   ========================================================================== */
+
+:root {
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --text: #1b1b1f;
+  --text-soft: #55555c;
+  --muted: #77777f;
+  --border: #e7e7e3;
+  --accent: #2563eb;
+  --accent-soft: #eef3ff;
+  --danger: #c2261c;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141417;
+    --surface: #1c1c21;
+    --text: #e9e9e7;
+    --text-soft: #b9b9b6;
+    --muted: #9a9aa0;
+    --border: #2b2b32;
+    --accent: #7aa2ff;
+    --accent-soft: #1e2637;
+    --danger: #ff6b63;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 16.5px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------- 标题与链接 ------------------------------- */
+
+h1 {
+  margin: 0 0 28px;
+  font-size: 1.85rem;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+  font-weight: 680;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+p {
+  margin: 0 0 16px;
+}
+
+/* -------------------------------- 导航 -------------------------------- */
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin: -12px 0 32px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.92rem;
+}
+
+nav span {
+  color: var(--text-soft);
+}
+
+nav a {
+  color: var(--text-soft);
+}
+
+nav a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+nav button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-soft);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+nav button:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  filter: none;
+}
+
+/* ------------------------------- 文章列表 ------------------------------- */
+
+#post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#post-list li {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+#post-list li:last-child {
+  border-bottom: 0;
+}
+
+#post-list li a {
+  color: var(--text);
+  font-size: 1.18rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+#post-list li a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* -------------------------------- 文章页 -------------------------------- */
+
+#post-title {
+  margin-bottom: 24px;
+}
+
+#post-body {
+  white-space: pre-wrap;
+  font-size: 1.02rem;
+  line-height: 1.9;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+/* -------------------------------- 表单 -------------------------------- */
+
+form {
+  margin-top: 28px;
+}
+
+label {
+  display: block;
+  margin-bottom: 20px;
+  font-size: 0.9rem;
+  font-weight: 550;
+  color: var(--text-soft);
+}
+
+input,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px 13px;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+
+button[type="submit"] {
+  padding: 10px 22px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 550;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.05s ease;
+}
+
+button[type="submit"]:hover {
+  filter: brightness(1.08);
+}
+
+button[type="submit"]:active {
+  transform: translateY(1px);
+}
+
+/* ------------------------------- 提示信息 ------------------------------- */
+
+#error {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+#error:empty {
+  display: none;
+}
+
+/* ------------------------------- 响应式 ------------------------------- */
+
+@media (max-width: 640px) {
+  body {
+    padding: 32px 18px 72px;
+    font-size: 16px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  #post-list li a {
+    font-size: 1.08rem;
+  }
+}
