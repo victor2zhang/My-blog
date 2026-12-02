@@ -127,48 +127,15 @@ const server = http.createServer((req, res) =>{
     }
 
     if(req.method === 'GET' && req.url.startsWith('/edit/')){
-        const id = Number(req.url.split('/')[2]);
-        const post = getPostById(id);
-
-        if(!post){
-            res.writeHead(404,{'Content-Type':'text/html;charset=utf-8'});
-            res.end('<h1>404</h1><p>文章不存在。</p>');
-            return;
-        }
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(renderEditForm(post));
-        return;
+        return serverStatic(res,'./edit.html');
     }
 
     if(req.method === 'GET' && pathname.startsWith('/p/')){
         return serverStatic(res,'/post.html');
     }
 
-    //编辑
-    if(req.method === 'POST' && req.url.startsWith('/edit/')){
-        const id = Number(req.url.split('/')[2]);
-        let raw = '';
-        req.on('data',(chunk)=>{
-            raw = raw +chunk;
-        })
-
-        req.on('end',()=>{
-            const params = new URLSearchParams(raw);
-            updatePost(id,params.get('title'),params.get('body'));
-            res.writeHead(303, { Location: `/p/${id}` });
-            res.end();
-        })
-        return;
-    }
-
-    if(req.method === 'POST' && req.url.startsWith('/delete/')){
-        const id = Number(req.url.split('/')[2]);
-        deletePost(id);
-        res.writeHead(303, { Location: '/' });
-        res.end();
-        return;
-    }
-
+    
+    
 
     if(req.url === '/data'){
         console.log('您已打开数据页面');
@@ -177,6 +144,44 @@ const server = http.createServer((req, res) =>{
         res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});
         res.end(JSON.stringify(posts));
         return;
+    }
+
+
+    //删除以及编辑
+    const m = pathname.match(/^\/api\/posts\/(\d+)$/);
+    if(m && (req.method==='POST' || req.method==='DELETE')){
+        if(!user) return json(res,401,{error:'请先登陆'});
+
+        const id = Number(m[1]);
+        if (!getPostById(id)) return json(res, 404, { error: '文章不存在' });
+
+        if (req.method === 'DELETE') {
+            deletePost(id);
+            return json(res, 200, { ok: true });
+        }
+
+        //若不是删除，进入编辑模式
+        let raw = '';
+        req.on('data',(chunk)=>{raw = raw+chunk});
+
+        req.on('end',()=>{
+            const form = new URLSearchParams(raw);
+            const title = (form.get('title') || '').trim();
+            const content = (form.get('body') || '').trim();
+
+            if(!title || !content){
+                json(res,400,{error:'标题和正文都不能为空!'});
+                return;
+            }
+
+            updatePost(id,title,content);
+            json(res,200,{ok:true});
+
+        });
+        
+        return;
+
+
     }
 
     if(req.method === 'GET' && pathname === '/api/posts'){
