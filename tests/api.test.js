@@ -1,0 +1,204 @@
+/**
+ * 接口测试：用独立临时数据库跑完整流程
+ *
+ * 运行：npm test
+ */
+const path = require('node:path');
+const os = require('node:os');
+const fs = require('node:fs');
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+
+// 关键：在 require 服务器之前指定临时数据库，绝不碰真实的 blog.db
+const dbFile = path.join(os.tmpdir(), `blog-test-${Date.now()}.db`);
+process.env.DB_PATH = dbFile;
+
+const { server } = require('../server.js');
+
+let base = '';
+let cookie = '';
+let createdId = 0;
+
+before(async () => {
+    await new Promise((resolve) => server.listen(0, () => resolve(undefined)));
+    const addr = server.address();
+    const actualPort = typeof addr === 'object' && addr ? addr.port : 0;
+    base = `http://127.0.0.1:${actualPort}`;
+});
+
+after(async () => {
+    await new Promise((resolve) => server.close(() => resolve(undefined)));
+    for (const f of [dbFile, `${dbFile}-wal`, `${dbFile}-shm`]) {
+        try { fs.unlinkSync(f); } catch { /* 文件可能不存在 */ }
+    }
+});
+
+/* ----------------------------- 静态页面 ----------------------------- */
+
+test('首页返回 HTML', async () => {
+    const res = await fetch(base + '/');
+    assert.strictEqual(res.status, 200);
+    assert.match(res.headers.get('content-type'), /text\/html/);
+
+    const html = await res.text();
+    assert.ok(html.includes('id="post-list"'));
+    assert.ok(html.includes('/app.js'));
+});
+
+test('样式表返回 text/css', async () => {
+    const res = await fetch(base + '/style.css');
+    assert.strictEqual(res.status, 200);
+    assert.match(res.headers.get('content-type'), /text\/css/);
+});
+
+test('文章详情是空壳（内容由前端填）', async () => {
+    const res = await fetch(base + '/p/1');
+    assert.strictEqual(res.status, 200);
+
+    const html = await res.text();
+    assert.ok(html.includes('id="post-title"'));
+    assert.ok(html.includes('/post.js'));
+});
+
+test('未知路径返回 404', async () => {
+    const res = await fetch(base + '/no-such-page');
+    assert.strictEqual(res.status, 404);
+});
+
+/* ------------------------------- 只读 API ------------------------------- */
+
+test('文章列表返回数组', async () => {
+    const res = await fetch(base + '/api/posts');
+    assert.strictEqual(res.status, 200);
+    assert.match(res.headers.get('content-type'), /application\/json/);
+
+    const posts = await res.json();
+    assert.ok(Array.isArray(posts));
+    assert.ok(posts.length >= 3, '应该有种子数据');
+});
+
+test('读单篇能拿到标题', async () => {
+    const list = await (await fetch(base + '/api/posts')).json();
+    const target = list[0];
+
+    const res = await fetch(base + '/api/posts/' + target.id);
+    assert.strictEqual(res.status, 200);
+
+    const post = await res.json();
+    assert.strictEqual(post.id, target.id);
+    assert.ok(typeof post.title === 'string');
+});
+
+test('不存在的文章返回 404', async () => {
+    const res = await fetch(base + '/api/posts/999999');
+    assert.strictEqual(res.status, 404);
+});
+
+/* -------------------------------- 鉴权 -------------------------------- */
+
+test('未登录访问 /new 跳转登录页', async () => {
+    const res = await fetch(base + '/new', { redirect: 'manual' });
+    assert.strictEqual(res.status, 303);
+    assert.strictEqual(res.headers.get('location'), '/login');
+});
+
+test('未登录不能发文章', async () => {
+    const res = await fetch(base + '/api/posts', {
+        method: 'POST',
+        body: 'title=偷偷发&body=不该成功',
+    });
+    assert.strictEqual(res.status, 401);
+});
+
+test('密码错误返回 401', async () => {
+    const res = await fetch(base + '/api/login', {
+        method: 'POST',
+        body: 'username=admin&password=wrong',
+    });
+    assert.strictEqual(res.status, 401);
+});
+
+test('登录成功并下发 cookie', async () => {
+    const res = await fetch(base + '/api/login', {
+        method: 'POST',
+        body: 'username=admin&password=admin123',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const setCookie = res.headers.getSetCookie();
+    assert.ok(setCookie.length > 0, '应该下发 Set-Cookie');
+
+    cookie = setCookie.map((c) => c.split(';')[0]).join('; ');
+    assert.match(cookie, /^sid=/);
+
+    const me = await (await fetch(base + '/api/me', { headers: { cookie } })).json();
+    assert.strictEqual(me.user.username, 'admin');
+});
+
+/* ------------------------------ 增删改 ------------------------------ */
+
+test('登录后可以发文章', async () => {
+    const res = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=测试文章&body=测试正文',
+    });
+    assert.strictEqual(res.status, 201);
+
+    const data = await res.json();
+    assert.ok(data.id > 0);
+    createdId = data.id;
+});
+
+test('新文章能在列表和详情里看到', async () => {
+    const post = await (await fetch(base + '/api/posts/' + createdId)).json();
+    assert.strictEqual(post.title, '测试文章');
+
+    const list = await (await fetch(base + '/api/posts')).json();
+    assert.ok(list.some((p) => p.id === createdId));
+});
+
+test('空标题被拒绝', async () => {
+    const res = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=   &body=有正文',
+    });
+    assert.strictEqual(res.status, 400);
+});
+
+test('可以修改文章', async () => {
+    const res = await fetch(base + '/api/posts/' + createdId, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=改过的标题&body=改过的正文',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const post = await (await fetch(base + '/api/posts/' + createdId)).json();
+    assert.strictEqual(post.title, '改过的标题');
+    assert.strictEqual(post.body, '改过的正文');
+});
+
+test('未登录不能删除', async () => {
+    const res = await fetch(base + '/api/posts/' + createdId, { method: 'DELETE' });
+    assert.strictEqual(res.status, 401);
+});
+
+test('可以删除文章', async () => {
+    const res = await fetch(base + '/api/posts/' + createdId, {
+        method: 'DELETE',
+        headers: { cookie },
+    });
+    assert.strictEqual(res.status, 200);
+
+    const after = await fetch(base + '/api/posts/' + createdId);
+    assert.strictEqual(after.status, 404);
+});
+
+test('登出后会话失效', async () => {
+    await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
+
+    const me = await (await fetch(base + '/api/me', { headers: { cookie } })).json();
+    assert.strictEqual(me.user, null);
+});

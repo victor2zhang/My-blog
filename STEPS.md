@@ -525,6 +525,31 @@ function createPost(title, body) {
 
 （待填写）
 
+## 附加：自动化测试
+
+### 命令
+
+```powershell
+npm test       # 跑 18 个用例
+npm run check  # 类型检查
+```
+
+### 设计要点
+
+| 要点 | 做法 |
+|---|---|
+| 不污染真实数据 | 测试前设置 `process.env.DB_PATH` 为临时文件 |
+| 不占用固定端口 | `server.listen(0)` 让系统随机分配 |
+| 测试完清理 | `after` 里关服务 + 删临时数据库 |
+| 可测试性 | `server.js` 导出 `server`，只有 `require.main === module` 时才 listen |
+| 真实链路 | 每个用例都发真实 HTTP 请求，不是直接调函数 |
+
+### 覆盖范围
+
+静态页面、404、列表/单篇 API、未登录拦截（401/303）、密码错误、登录、发布、校验、修改、删除、登出。
+
+---
+
 ## 第 8 步：CSS 美化
 
 ### 目标

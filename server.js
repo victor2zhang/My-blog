@@ -212,4 +212,11 @@ const server = http.createServer((req, res) =>{
     
 });
 
-server.listen(port,() => {console.log(`服务器已经启动：http://127.0.0.1:${port}`)});
+module.exports = { server };
+
+// 只有"直接运行这个文件"时才启动
+if (require.main === module) {
+  server.listen(port, () => {
+    console.log(`服务器已经启动：http://127.0.0.1:${port}`);
+  });
+}

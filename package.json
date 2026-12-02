@@ -5,7 +5,8 @@
   "description": "全栈学习版博客：node:http + node:sqlite，零运行时依赖",
   "scripts": {
     "start": "node server.js",
-    "check": "tsc --noEmit -p jsconfig.json"
+    "check": "tsc --noEmit -p jsconfig.json",
+    "test": "node tests/api.test.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

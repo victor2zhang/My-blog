@@ -42,6 +42,8 @@
 - 第二阶段起改为**前后端分离**：后端只出 JSON，前端是 `public/` 下的静态文件
 - 浏览器端脚本用 **IIFE** 包裹，避免顶层变量冲突
 - 类型检查：`npm run check`（`tsc --noEmit`，`noImplicitAny: false` 只保留真正的错误）
+- 自动化测试：`npm test`（18 个用例，用临时数据库，不碰 `blog.db`）
+- `server.js` 导出 `server`，只有直接运行时才 `listen` —— 为了可测试
 
 ## 路线
 

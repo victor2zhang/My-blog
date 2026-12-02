@@ -1,7 +1,7 @@
 const { DatabaseSync } = require('node:sqlite');
 const {hashPassword} = require('./auth');
 
-const db = new DatabaseSync('blog.db');
+const db = new DatabaseSync(process.env.DB_PATH || 'blog.db');
 
 db.exec(`
     CREATE TABLE IF NOT EXISTS posts(
