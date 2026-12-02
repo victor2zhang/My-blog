@@ -196,6 +196,63 @@ test('可以删除文章', async () => {
     assert.strictEqual(after.status, 404);
 });
 
+/* -------------------------------- 分类 -------------------------------- */
+
+test('未登录不能新建分类', async () => {
+    const res = await fetch(base + '/api/categories', {
+        method: 'POST',
+        body: 'name=偷偷建',
+    });
+    assert.strictEqual(res.status, 401);
+});
+
+test('可以新建分类', async () => {
+    const res = await fetch(base + '/api/categories', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'name=技术',
+    });
+    assert.strictEqual(res.status, 201);
+
+    const data = await res.json();
+    assert.ok(data.id > 0);
+});
+
+test('重名分类被拒绝', async () => {
+    const res = await fetch(base + '/api/categories', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'name=技术',
+    });
+    assert.strictEqual(res.status, 409);
+});
+
+test('分类列表带文章数', async () => {
+    const list = await (await fetch(base + '/api/categories')).json();
+    assert.ok(Array.isArray(list));
+
+    const tech = list.find((c) => c.name === '技术');
+    assert.ok(tech, '应该有刚建的分类');
+    assert.strictEqual(typeof tech.post_count, 'number');
+});
+
+test('发文章时能指定分类', async () => {
+    const list = await (await fetch(base + '/api/categories')).json();
+    const tech = list.find((c) => c.name === '技术');
+
+    const res = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: `title=带分类的文章&body=正文&category=${tech.id}`,
+    });
+    assert.strictEqual(res.status, 201);
+
+    const { id } = await res.json();
+    const post = await (await fetch(base + '/api/posts/' + id)).json();
+    assert.strictEqual(post.category, '技术');
+    assert.strictEqual(post.category_id, tech.id);
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

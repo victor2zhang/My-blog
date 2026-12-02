@@ -75,12 +75,13 @@
 
 **第二阶段已全部完成。** 详情见 `STEPS.md`。
 
-## 数据模型（阶段 0 的产出）
+## 数据模型
 
 ```
-posts:     id, slug, title, body, summary, status, published_at, created_at, updated_at
-users:     id, username, password_hash
-sessions:  token_hash, user_id, csrf_token, expires_at
+posts:       id, title, body, category_id
+categories:  id, name
+users:       id, username, password_hash
+sessions:    内存 Map（不在数据库里）
 ```
 
 ## 踩过的坑

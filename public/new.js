@@ -1,6 +1,24 @@
 (function () {
     const form = /** @type {HTMLFormElement} */ (document.getElementById('post-form'));
     const errorBox = document.getElementById('error');
+    const categorySelect = /** @type {HTMLSelectElement} */ (document.getElementById('category-select'));
+
+    // 用 DOM 接口插入选项，textContent 自动转义，不用手写 escapeHtml
+    async function loadCategories() {
+        const res = await fetch('/api/categories');
+        const categories = await res.json();
+
+        for (const category of categories) {
+            const option = document.createElement('option');
+            option.value = String(category.id);
+            option.textContent = category.name;
+            categorySelect.appendChild(option);
+        }
+    }
+
+    loadCategories().catch(() => {
+        // 分类加载失败不影响发文章，文章会存成"未分类"
+    });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();

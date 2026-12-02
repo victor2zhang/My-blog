@@ -18,6 +18,22 @@ db.exec(`
     )
     `);
 
+// ---------------- 迁移（幂等：每次启动都跑，已存在就跳过） ----------------
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS categories(
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        name    TEXT NOT NULL UNIQUE
+    )
+    `);
+
+const postColumns = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
+
+if (!postColumns.includes('category_id')) {
+    db.exec('ALTER TABLE posts ADD COLUMN category_id INTEGER REFERENCES categories(id)');
+    console.log('迁移：posts 新增 category_id 列');
+}
+
 const userRow = db.prepare(`SELECT COUNT(*) AS n FROM users`).get();
 
 if(userRow.n===0){
@@ -36,16 +52,23 @@ if(n===0){
 }
 
 function listPosts() {
-  return db.prepare(`SELECT id, title, body FROM posts ORDER BY id`).all();
+  return db.prepare(`
+      SELECT p.id, p.title, p.body, p.category_id, c.name AS category
+      FROM posts p
+      LEFT JOIN categories c ON c.id = p.category_id
+      ORDER BY p.id
+  `).all();
 }
 
-function createPost(title,body){
-    const info = db.prepare(`INSERT INTO posts(title,body) VALUES (?,?)`).run(title,body);
+function createPost(title,body,categoryId){
+    const info = db.prepare(`INSERT INTO posts(title,body,category_id) VALUES (?,?,?)`)
+        .run(title, body, categoryId ?? null);
     return Number(info.lastInsertRowid);
 }
 
-function updatePost(id,title,body){
-    db.prepare(`UPDATE posts SET title = ?, body = ? WHERE id = ?`).run(title,body,id);
+function updatePost(id,title,body,categoryId){
+    db.prepare(`UPDATE posts SET title = ?, body = ?, category_id = ? WHERE id = ?`)
+        .run(title, body, categoryId ?? null, id);
 }
 
 function deletePost(id){
@@ -53,7 +76,39 @@ function deletePost(id){
 }
 
 function getPostById(id){
-    return db.prepare(`SELECT id,title,body FROM posts WHERE id =?`).get(id);
+    return db.prepare(`
+        SELECT p.id, p.title, p.body, p.category_id, c.name AS category
+        FROM posts p
+        LEFT JOIN categories c ON c.id = p.category_id
+        WHERE p.id = ?
+    `).get(id);
+}
+
+// ---------------- 分类 ----------------
+
+function listCategories() {
+    return db.prepare(`
+        SELECT c.id, c.name, COUNT(p.id) AS post_count
+        FROM categories c
+        LEFT JOIN posts p ON p.category_id = c.id
+        GROUP BY c.id
+        ORDER BY c.name
+    `).all();
+}
+
+function getCategoryById(id) {
+    return db.prepare('SELECT id, name FROM categories WHERE id = ?').get(id);
+}
+
+function createCategory(name) {
+    const info = db.prepare('INSERT INTO categories(name) VALUES (?)').run(name);
+    return Number(info.lastInsertRowid);
+}
+
+function deleteCategory(id) {
+    // 先把引用它的文章置空，再删分类（避免留下悬空引用）
+    db.prepare('UPDATE posts SET category_id = NULL WHERE category_id = ?').run(id);
+    db.prepare('DELETE FROM categories WHERE id = ?').run(id);
 }
 
 function findUserByUserName(username){
@@ -68,4 +123,8 @@ function getUserById(id){
     return db.prepare(`SELECT id, username FROM users WHERE id=?`).get(id);
 }
 
-module.exports = { listPosts, createPost, getPostById,findUserByUserName,createUser,getUserById,updatePost,deletePost};
+module.exports = {
+    listPosts, createPost, getPostById, updatePost, deletePost,
+    listCategories, getCategoryById, createCategory, deleteCategory,
+    findUserByUserName, createUser, getUserById,
+};

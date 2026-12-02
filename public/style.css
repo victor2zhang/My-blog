@@ -142,6 +142,19 @@ nav button:hover {
   text-decoration: none;
 }
 
+/* 分类小标签 */
+.cat {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 500;
+  vertical-align: 2px;
+}
+
 /* -------------------------------- 文章页 -------------------------------- */
 
 #post-title {

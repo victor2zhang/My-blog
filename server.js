@@ -1,7 +1,8 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { listPosts, createPost, getPostById, findUserByUserName, getUserById, updatePost, deletePost } = require('./db.js');
+const { listPosts, createPost, getPostById, findUserByUserName, getUserById, updatePost, deletePost,
+        listCategories, createCategory } = require('./db.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
@@ -161,7 +162,7 @@ const server = http.createServer((req, res) =>{
                 return;
             }
 
-            updatePost(id,title,content);
+            updatePost(id,title,content, form.get('category') ? Number(form.get('category')) : null);
             json(res,200,{ok:true});
 
         });
@@ -192,7 +193,8 @@ const server = http.createServer((req, res) =>{
                 return;
             }
 
-            const id = createPost(title, content);
+            const categoryId = form.get('category') ? Number(form.get('category')) : null;
+            const id = createPost(title, content, categoryId);
             json(res, 201, { id });
         });
         return;
@@ -203,6 +205,33 @@ const server = http.createServer((req, res) =>{
         const post = getPostById(id);
         if(!post) return json(res,404,{error:'文章不存在！'});
         return json(res,200,post);
+    }
+
+    // ---------------- 分类 ----------------
+
+    if (req.method === 'GET' && pathname === '/api/categories') {
+        return json(res, 200, listCategories());
+    }
+
+    if (req.method === 'POST' && pathname === '/api/categories') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const name = (new URLSearchParams(raw).get('name') || '').trim();
+            if (!name) return json(res, 400, { error: '分类名不能为空' });
+
+            try {
+                const id = createCategory(name);
+                json(res, 201, { id, name });
+            } catch (err) {
+                // UNIQUE 约束失败 = 重名
+                json(res, 409, { error: '这个分类已经存在' });
+            }
+        });
+        return;
     }
 
 

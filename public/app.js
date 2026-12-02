@@ -33,7 +33,12 @@
         const posts = await res.json();
 
         list.innerHTML = posts
-            .map((post)=>`<li><a href="/p/${post.id}">${escapeHtml(post.title)}</a></li>`)
+            .map((post) => {
+                const badge = post.category
+                    ? `<span class="cat">${escapeHtml(post.category)}</span>`
+                    : '';
+                return `<li><a href="/p/${post.id}">${escapeHtml(post.title)}</a>${badge}</li>`;
+            })
             .join('');
     }
 

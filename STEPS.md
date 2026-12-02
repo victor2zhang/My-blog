@@ -1,4 +1,75 @@
-# 重构路线：前后端分离（8 步）
+# 第三阶段：内容模型（进行中）
+
+> 总路线见 [ARCHITECTURE.md](./ARCHITECTURE.md)。这一阶段把"只有一张文章表"升级成真正的 CMS 内容模型。
+
+## 1A：分类（categories） ✅
+
+### 做了什么
+
+| 层 | 改动 |
+|---|---|
+| 数据库 | 新建 `categories` 表；`posts` 加 `category_id` 列（幂等迁移） |
+| 数据层 | `listCategories`、`createCategory`、`deleteCategory`、`getCategoryById`；`listPosts`/`getPostById` 带出分类名 |
+| 接口 | `GET /api/categories`、`POST /api/categories`（需登录，重名 409） |
+| 前端 | 首页显示分类小标签；发布 / 编辑页有分类下拉 |
+| 测试 | 新增 5 个用例，18 → 23 |
+
+### 迁移的写法（以后每次加列都照这个来）
+
+```js
+db.exec(`CREATE TABLE IF NOT EXISTS categories(...)`);
+
+const postColumns = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
+if (!postColumns.includes('category_id')) {
+    db.exec('ALTER TABLE posts ADD COLUMN category_id INTEGER REFERENCES categories(id)');
+}
+```
+
+**幂等**：每次启动都跑，已经存在就跳过。项目小的时候不需要迁移框架。
+
+### 为什么删分类要先把文章置空
+
+```js
+function deleteCategory(id) {
+    db.prepare('UPDATE posts SET category_id = NULL WHERE category_id = ?').run(id);
+    db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+}
+```
+
+否则文章会指向一个不存在的分类（悬空引用）——`join` 出来是 `null`，但数据里留着脏 id。
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | 启动服务 | 日志可能出现「迁移：posts 新增 category_id 列」 |
+| 2 | `POST /api/categories` name=技术 | 201 + id |
+| 3 | 再建同名 | 409「这个分类已经存在」 |
+| 4 | 首页 | 标题旁出现分类小标签（未分类不显示） |
+| 5 | 发布文章时选分类 | 保存后能看到分类 |
+
+## 1B：标签（多对多） ⬜
+
+- `tags`、`post_tags` 两张表
+- 一篇文章多个标签，一个标签多篇文章
+- 接口：`GET/POST /api/tags`；文章接口接受标签
+- 前端：标签输入（逗号分隔）
+
+## 1C：草稿与发布 ⬜
+
+- `posts` 加 `status`（draft/published）、`published_at`
+- 列表默认只返回已发布
+- 后台能看到草稿
+
+## 1D：独立页面 + 站点设置 ⬜
+
+- `pages` 表（关于、友情链接）
+- `settings` 表（站点标题、描述、页脚）
+- 前台标题从数据库读
+
+---
+
+# 第二阶段：前后端分离（已完成）
 
 > **用法**：按顺序做。每一步都写清楚「目标 / 改哪个文件 / 验收标准」。
 > 卡住了直接问，我在对话里讲；但**任务本身以这个文件为准**。

@@ -4,8 +4,23 @@
 
     const titleInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="title"]'));
     const bodyInput = /** @type {HTMLTextAreaElement} */ (form.querySelector('textarea[name="body"]'));
+    const categorySelect = /** @type {HTMLSelectElement} */ (document.getElementById('category-select'));
 
     const id = location.pathname.split('/')[2];
+
+    async function loadCategories(selectedId) {
+        const res = await fetch('/api/categories');
+        const categories = await res.json();
+
+        for (const category of categories) {
+            const option = document.createElement('option');
+            option.value = String(category.id);
+            option.textContent = category.name;
+            categorySelect.appendChild(option);
+        }
+
+        categorySelect.value = selectedId ? String(selectedId) : '';
+    }
 
     async function init() {
         const res = await fetch('/api/posts/' + id);
@@ -15,6 +30,8 @@
         titleInput.value = post.title;      // 预填
         bodyInput.value = post.body;
         document.title = '编辑：' + post.title;
+
+        await loadCategories(post.category_id);
     }
 
          form.addEventListener('submit', async (event) => {
