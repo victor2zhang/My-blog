@@ -40,7 +40,8 @@ function listPosts() {
 }
 
 function createPost(title,body){
-    db.prepare(`INSERT INTO posts(title,body) VALUES (?,?)`).run(title,body);
+    const info = db.prepare(`INSERT INTO posts(title,body) VALUES (?,?)`).run(title,body);
+    return Number(info.lastInsertRowid);
 }
 
 function updatePost(id,title,body){

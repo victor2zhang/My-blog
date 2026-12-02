@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>写文章 · 我的博客</title>
+</head>
+<body>
+    <p><a href="/">← 返回首页</a></p>
+
+    <h1>写新文章</h1>
+    <p id="error" hidden></p>
+
+    <form id="post-form">
+        <p>
+            <label>标题<br>
+                <input name="title" placeholder="给文章起个标题" required>
+            </label>
+        </p>
+        <p>
+            <label>正文<br>
+                <textarea name="body" rows="12" placeholder="写点什么……" required></textarea>
+            </label>
+        </p>
+        <button type="submit">发布</button>
+    </form>
+
+    <script src="/new.js"></script>
+</body>
+</html>

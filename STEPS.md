@@ -13,8 +13,8 @@
 | 3 | 首页改成前端渲染 | ✅ 完成 |
 | 4 | 详情页 | ✅ 完成 |
 | 5 | 登录 | ✅ 完成 |
-| 6 | 写文章 | ⬜ |
-| 7 | 编辑 + 删除 | ⬜ |
+| 6 | 写文章 | ✅ 完成 |
+| 7 | 编辑 + 删除 | 🔄 进行中 |
 | 8 | CSS 美化 | ⬜ |
 
 ---
@@ -444,7 +444,82 @@ form.addEventListener('submit', async (event) => {
 
 ## 第 6 步：写文章
 
-（待填写）
+### 目标
+
+登录后能在 `/new` 页面写文章，提交后跳转到新文章的详情页。
+
+### 后端
+
+`POST /api/posts`（需要登录）：
+
+```js
+if (req.method === 'POST' && pathname === '/api/posts') {
+    if (!user) return json(res, 401, { error: '请先登录' });
+
+    let raw = '';
+    req.on('data', (chunk) => { raw = raw + chunk; });
+
+    req.on('end', () => {
+        const form = new URLSearchParams(raw);
+        const title = (form.get('title') || '').trim();
+        const content = (form.get('body') || '').trim();
+
+        if (!title || !content) {
+            json(res, 400, { error: '标题和正文都不能为空' });
+            return;
+        }
+
+        const id = createPost(title, content);
+        json(res, 201, { id });
+    });
+    return;
+}
+```
+
+`/new` 页面改成静态壳：
+
+```js
+if (req.method === 'GET' && pathname === '/new') {
+    return serverStatic(res, '/new.html');
+}
+```
+
+`db.js` 的 `createPost` 要返回新 id：
+
+```js
+function createPost(title, body) {
+    const info = db.prepare('INSERT INTO posts(title, body) VALUES (?, ?)').run(title, body);
+    return Number(info.lastInsertRowid);   // 注意：可能是 BigInt，JSON 序列化会炸
+}
+```
+
+### 前端
+
+- `public/new.html`：表单
+- `public/new.js`：提交到 `/api/posts`，成功后跳 `/p/<id>`
+- `public/app.js`：登录后导航加「写文章」链接
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | 未登录访问 `/new` | 跳 `/login` |
+| 2 | 未登录调 `POST /api/posts` | 401 |
+| 3 | 登录后访问 `/new` | 表单 |
+| 4 | 填完发布 | 跳到 `/p/13` 这样的详情页 |
+| 5 | 首页 | 新文章出现 |
+| 6 | 空标题提交 | 400「标题和正文都不能为空」 |
+
+### 这步学到的概念
+
+- **接口也要独立鉴权**：不能只靠页面守卫，API 自己必须查 `user`
+- **`201 Created`**：新建资源成功用 201，不是 200
+- **`lastInsertRowid` 可能是 BigInt**，`JSON.stringify` 会抛错，要 `Number()` 转一下
+- **前后端对同一个 URL 的两套守卫**：页面跳转 vs API 返回 401
+
+### 笔记
+
+（在这里写你自己的理解或疑问）
 
 ## 第 7 步：编辑 + 删除
 

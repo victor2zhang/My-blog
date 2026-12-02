@@ -122,32 +122,9 @@ const server = http.createServer((req, res) =>{
         return;
     }
 
-    if(req.method ==='GET' && req.url ==='/new'){
-        res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});
-        res.end(renderNewForm());
-        return;
+    if(req.method ==='GET' && pathname ==='/new'){
+        return serverStatic(res, '/new.html');
     }
-
-    if(req.method === 'POST' && req.url ==='/new'){
-        let raw = '';
-        req.on('data',(chunk)=>{
-            raw = raw + chunk;
-        });
-
-        req.on('end',()=>{
-            const params = new URLSearchParams(raw);
-            const title = params.get('title');
-            const body = params.get('body');
-
-            createPost(title,body);
-
-            res.writeHead(303,{Location: '/'});
-            res.end();
-        })
-        return;
-    
-    
-    };
 
     if(req.method === 'GET' && req.url.startsWith('/edit/')){
         const id = Number(req.url.split('/')[2]);
@@ -204,6 +181,29 @@ const server = http.createServer((req, res) =>{
 
     if(req.method === 'GET' && pathname === '/api/posts'){
         return json(res,200,listPosts());
+    }
+
+    // 新建文章（需登录）
+    if(req.method === 'POST' && pathname === '/api/posts'){
+        if(!user) return json(res, 401, { error: '请先登录' });
+
+        let raw = '';
+        req.on('data',(chunk)=>{ raw = raw + chunk; });
+
+        req.on('end',()=>{
+            const form = new URLSearchParams(raw);
+            const title = (form.get('title') || '').trim();
+            const content = (form.get('body') || '').trim();
+
+            if(!title || !content){
+                json(res, 400, { error: '标题和正文都不能为空' });
+                return;
+            }
+
+            const id = createPost(title, content);
+            json(res, 201, { id });
+        });
+        return;
     }
 
     if(req.method === 'GET' && pathname.startsWith('/api/posts/')){
