@@ -27,7 +27,20 @@ function renderBody(text) {
     );
 }
 
-function htmlShell(title, description, bodyHtml) {
+/**
+ * 页面外壳：标题、描述、canonical、Open Graph
+ * @param {{ title: string, description: string, body: string, canonical?: string, type?: string }} options
+ */
+function htmlShell({ title, description, body, canonical, type }) {
+    const meta = canonical
+        ? `    <link rel="canonical" href="${escapeHtml(canonical)}">
+    <meta property="og:title" content="${escapeHtml(title)}">
+    <meta property="og:description" content="${escapeHtml(description)}">
+    <meta property="og:type" content="${type || 'website'}">
+    <meta property="og:url" content="${escapeHtml(canonical)}">
+`
+        : '';
+
     return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -35,66 +48,21 @@ function htmlShell(title, description, bodyHtml) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}">
-    <link rel="stylesheet" href="/style.css">
+${meta}    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-${bodyHtml}
+${body}
 </body>
 </html>
 `;
 }
 
-/**
- * @param {{ siteTitle: string, post: any, tags: string[], user: any, isPreview?: boolean }} options
- */
-function renderPostPage({ siteTitle, post, tags, user, isPreview }) {
-    const site = siteTitle || SITE_FALLBACK;
-
-    let draftBadge = '';
-    if (isPreview) {
-        draftBadge = '<p class="draft-badge">草稿预览 · 只有你能看到，线上仍是旧版本</p>';
-    } else if (post.status === 'draft') {
-        draftBadge = '<p class="draft-badge">草稿 · 从未发布，别人访问是 404</p>';
-    }
-
-    const actions = user
-        ? `<div class="post-actions">
-                <a href="/edit/${post.id}">编辑</a>
-                <a href="/admin">管理</a>
-           </div>`
-        : '';
-
-    const tagLine = tags.length
-        ? `<p id="post-tags">${tags.map((t) => '#' + escapeHtml(t)).join('  ')}</p>`
-        : '';
-
-    const summary = String(post.body || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').slice(0, 120);
-
-    const body = `<p><a href="/">← 返回首页</a></p>
-
-${draftBadge}${actions}
-<h1 id="post-title">${escapeHtml(post.title)}</h1>
-<div id="post-body">${renderBody(post.body)}</div>
-${tagLine}`;
-
-    return htmlShell(`${post.title} · ${site}`, summary, body);
-}
-
-function renderNotFound(siteTitle) {
-    const site = siteTitle || SITE_FALLBACK;
-
-    const body = `<p><a href="/">← 返回首页</a></p>
-<h1>404</h1>
-<p>这个页面不存在，或者已经被删除了。</p>`;
-
-    return htmlShell(`页面不存在 · ${site}`, '', body);
-}
+/* ------------------------------- 首页 ------------------------------- */
 
 /**
- * 首页：文章列表直接渲染进 HTML
- * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any }} options
+ * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string }} options
  */
-function renderHomePage({ siteTitle, siteDescription, posts, user }) {
+function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl }) {
     const site = siteTitle || SITE_FALLBACK;
 
     const nav = user
@@ -126,7 +94,108 @@ ${nav}
 ${description}
 <ul id="post-list">${items || '<li class="empty">还没有文章</li>'}</ul>`;
 
-    return htmlShell(site, siteDescription || '', body);
+    return htmlShell({
+        title: site,
+        description: siteDescription || '',
+        body,
+        canonical: siteUrl + '/',
+        type: 'website',
+    });
 }
 
-module.exports = { escapeHtml, renderBody, renderPostPage, renderNotFound, renderHomePage };
+/* ----------------------------- 文章详情 ----------------------------- */
+
+/**
+ * @param {{ siteTitle: string, post: any, tags: string[], user: any, isPreview?: boolean, siteUrl: string }} options
+ */
+function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl }) {
+    const site = siteTitle || SITE_FALLBACK;
+
+    let draftBadge = '';
+    if (isPreview) {
+        draftBadge = '<p class="draft-badge">草稿预览 · 只有你能看到，线上仍是旧版本</p>';
+    } else if (post.status === 'draft') {
+        draftBadge = '<p class="draft-badge">草稿 · 从未发布，别人访问是 404</p>';
+    }
+
+    const actions = user
+        ? `<div class="post-actions">
+                <a href="/edit/${post.id}">编辑</a>
+                <a href="/admin">管理</a>
+           </div>`
+        : '';
+
+    const tagLine = tags.length
+        ? `<p id="post-tags">${tags.map((t) => '#' + escapeHtml(t)).join('  ')}</p>`
+        : '';
+
+    const summary = String(post.body || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').slice(0, 120);
+
+    const body = `<p><a href="/">← 返回首页</a></p>
+
+${draftBadge}${actions}
+<h1 id="post-title">${escapeHtml(post.title)}</h1>
+<div id="post-body">${renderBody(post.body)}</div>
+${tagLine}`;
+
+    return htmlShell({
+        title: `${post.title} · ${site}`,
+        description: summary,
+        body,
+        canonical: `${siteUrl}/p/${post.id}`,
+        type: 'article',
+    });
+}
+
+/* ----------------------------- 独立页面 ----------------------------- */
+
+/**
+ * @param {{ siteTitle: string, page: any, isPreview?: boolean, siteUrl: string }} options
+ */
+function renderPagePage({ siteTitle, page, isPreview, siteUrl }) {
+    const site = siteTitle || SITE_FALLBACK;
+
+    let badge = '';
+    if (isPreview) {
+        badge = '<p class="draft-badge">草稿预览 · 只有你能看到，线上仍是旧版本</p>';
+    } else if (page.status === 'draft') {
+        badge = '<p class="draft-badge">草稿 · 从未发布，别人访问是 404</p>';
+    }
+
+    const summary = String(page.body || '').slice(0, 120);
+
+    const body = `<p><a href="/">← 返回首页</a></p>
+
+${badge}
+<h1 id="page-title">${escapeHtml(page.title)}</h1>
+<div id="page-body">${renderBody(page.body)}</div>`;
+
+    return htmlShell({
+        title: `${page.title} · ${site}`,
+        description: summary,
+        body,
+        canonical: `${siteUrl}/${page.slug}`,
+        type: 'article',
+    });
+}
+
+/* -------------------------------- 404 -------------------------------- */
+
+function renderNotFound(siteTitle) {
+    const site = siteTitle || SITE_FALLBACK;
+
+    const body = `<p><a href="/">← 返回首页</a></p>
+<h1>404</h1>
+<p>这个页面不存在，或者已经被删除了。</p>`;
+
+    return htmlShell({ title: `页面不存在 · ${site}`, description: '', body });
+}
+
+module.exports = {
+    escapeHtml,
+    renderBody,
+    renderHomePage,
+    renderPostPage,
+    renderPagePage,
+    renderNotFound,
+};

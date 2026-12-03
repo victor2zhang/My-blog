@@ -12,7 +12,7 @@ const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         getAllSettings, setSetting,
         listMedia, getMediaById, createMedia, deleteMedia,
         getSetting } = require('./db.js');
-const { renderPostPage, renderNotFound, renderHomePage } = require('./render.js');
+const { renderPostPage, renderPagePage, renderNotFound, renderHomePage, escapeHtml } = require('./render.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
@@ -100,6 +100,9 @@ const server = http.createServer((req, res) =>{
     const userId = getSessionUserId(token);
     const user = userId ? getUserById(userId) : null;
 
+    // 站点根地址（给 canonical / og:url / sitemap 用）
+    const siteUrl = 'http://' + (req.headers.host || `127.0.0.1:${port}`);
+
     // 首页：直接渲染完整 HTML（SEO + 首屏）
     if (req.method === 'GET' && pathname === '/') {
         const siteTitle = getSetting('site_title', '我的博客');
@@ -109,6 +112,7 @@ const server = http.createServer((req, res) =>{
             siteDescription,
             posts: listPosts('published'),
             user,
+            siteUrl,
         });
 
         res.writeHead(200, {
@@ -116,6 +120,38 @@ const server = http.createServer((req, res) =>{
             'Content-Length': Buffer.byteLength(html),
         });
         res.end(html);
+        return;
+    }
+
+    // 站点地图
+    if (req.method === 'GET' && pathname === '/sitemap.xml') {
+        const urls = [siteUrl + '/'];
+
+        for (const post of listPosts('published')) urls.push(`${siteUrl}/p/${post.id}`);
+        for (const page of listPages('published')) urls.push(`${siteUrl}/${page.slug}`);
+
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${escapeHtml(u)}</loc></url>`).join('\n')}
+</urlset>
+`;
+
+        res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' });
+        res.end(xml);
+        return;
+    }
+
+    // 爬虫规则
+    if (req.method === 'GET' && pathname === '/robots.txt') {
+        const text = `User-agent: *
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: ${siteUrl}/sitemap.xml
+`;
+
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(text);
         return;
     }
 
@@ -243,7 +279,7 @@ const server = http.createServer((req, res) =>{
             return;
         }
 
-        const html = renderPostPage({ siteTitle, post, tags, user, isPreview });
+        const html = renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl });
         res.writeHead(200, {
             'Content-Type': 'text/html; charset=utf-8',
             'Content-Length': Buffer.byteLength(html),
@@ -556,12 +592,39 @@ const server = http.createServer((req, res) =>{
         return;
     }
 
-    // 形如 /about 的地址：查 pages 表，有就发页面壳
+    // 形如 /about 的地址：查 pages 表，直接渲染
     const maybeSlug = pathname.replace(/^\/+/, '');
     if (req.method === 'GET' && maybeSlug && !maybeSlug.includes('/')) {
-        // 已发布的页面谁都能看；未发布的只有登录者能打开（预览）
-        if (getPublishedPage(maybeSlug) || (user && getPageRow(maybeSlug))) {
-            return serverStatic(res, '/page.html');
+        const siteTitle = getSetting('site_title', '我的博客');
+        const published = getPublishedPage(maybeSlug);
+
+        if (published) {
+            const html = renderPagePage({ siteTitle, page: published, siteUrl });
+            res.writeHead(200, {
+                'Content-Type': 'text/html; charset=utf-8',
+                'Content-Length': Buffer.byteLength(html),
+            });
+            res.end(html);
+            return;
+        }
+
+        // 未发布的页面只有登录者能看（预览）
+        if (user && getPageRow(maybeSlug)) {
+            const preview = getPagePreview(maybeSlug);
+            if (preview) {
+                const html = renderPagePage({
+                    siteTitle,
+                    page: preview,
+                    isPreview: Boolean(preview.preview),
+                    siteUrl,
+                });
+                res.writeHead(200, {
+                    'Content-Type': 'text/html; charset=utf-8',
+                    'Content-Length': Buffer.byteLength(html),
+                });
+                res.end(html);
+                return;
+            }
         }
     }
 

@@ -798,6 +798,46 @@ test('可以删除媒体，文件同时消失', async () => {
     assert.strictEqual(file.status, 404);
 });
 
+test('独立页面由服务端渲染', async () => {
+    const res = await fetch(base + '/about');
+    assert.strictEqual(res.status, 200);
+
+    const html = await res.text();
+    assert.ok(html.includes('关于我'), 'HTML 里应该直接有页面标题');
+    assert.ok(html.includes('id="page-body"'));
+    assert.ok(!html.includes('/page.js'), '不再需要前端脚本');
+});
+
+test('文章详情带 canonical 和 og 标签', async () => {
+    const list = await (await fetch(base + '/api/posts')).json();
+    const res = await fetch(base + '/p/' + list[0].id);
+    const html = await res.text();
+
+    assert.ok(html.includes('rel="canonical"'), '应该有 canonical');
+    assert.ok(html.includes('property="og:title"'), '应该有 og:title');
+    assert.ok(html.includes('property="og:type" content="article"'));
+});
+
+test('sitemap.xml 列出已发布内容', async () => {
+    const res = await fetch(base + '/sitemap.xml');
+    assert.strictEqual(res.status, 200);
+    assert.match(res.headers.get('content-type'), /xml/);
+
+    const xml = await res.text();
+    assert.ok(xml.includes('<urlset'));
+    assert.ok(xml.includes('/p/'), '应该有文章地址');
+    assert.ok(xml.includes('/about'), '应该有独立页面地址');
+});
+
+test('robots.txt 屏蔽后台并指向 sitemap', async () => {
+    const res = await fetch(base + '/robots.txt');
+    assert.strictEqual(res.status, 200);
+
+    const text = await res.text();
+    assert.ok(text.includes('Disallow: /admin'));
+    assert.ok(text.includes('Sitemap:'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

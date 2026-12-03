@@ -790,7 +790,78 @@ if (req.method === 'POST' && pathname === '/logout') {
 | 4 | 登录后 | 「你好，admin / 管理 / 写文章 / 退出」 |
 | 5 | 点「退出」 | 回到首页，变回未登录 |
 
-## 4C：独立页面 SSR + sitemap / og 标签 ⬜
+## 4C：独立页面 SSR + sitemap / robots / og ✅
+
+### 改动
+
+| 文件 | 变化 |
+|---|---|
+| `render.js` | 重写：`htmlShell` 统一输出 canonical 与 Open Graph；新增 `renderPagePage` |
+| `server.js` | `/:slug` 直接渲染；新增 `/sitemap.xml`、`/robots.txt` |
+| `public/page.html`、`page.js`、`content.js` | **删除** |
+| 测试 | 新增 4 个用例，68 → 72 |
+
+### 关键代码
+
+**① 一个外壳函数，统一管 meta**
+
+```js
+function htmlShell({ title, description, body, canonical, type }) {
+    // <title>、description、canonical、og:title/description/type/url
+}
+```
+
+三种页面（首页 / 文章 / 独立页）都走它，**SEO 标签只在一个地方维护**。
+
+**② canonical 由请求头拼出来**
+
+```js
+const siteUrl = 'http://' + (req.headers.host || `127.0.0.1:${port}`);
+```
+
+上线后 `Host` 就是域名，**不用改代码**。以后要固定域名，把 `siteUrl` 换成 settings 里的值即可。
+
+**③ sitemap 从数据库生成**
+
+```js
+const urls = [siteUrl + '/'];
+for (const post of listPosts('published')) urls.push(`${siteUrl}/p/${post.id}`);
+for (const page of listPages('published')) urls.push(`${siteUrl}/${page.slug}`);
+```
+
+**只列已发布的内容**——草稿不该出现在 sitemap 里。
+
+**④ robots 屏蔽后台和接口**
+
+```
+User-agent: *
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: http://...,/sitemap.xml
+```
+
+### 验收
+
+| # | 访问 | 应该看到 |
+|---|---|---|
+| 1 | `/about` | 内容直接在 HTML 里 |
+| 2 | 任意文章 | `<link rel="canonical">` + `og:` 四个标签 |
+| 3 | `/sitemap.xml` | 首页 + 所有已发布文章 + 所有已发布页面 |
+| 4 | `/robots.txt` | 屏蔽 `/admin`、`/api/`，指向 sitemap |
+
+---
+
+# 第 4 期总结（已完成）
+
+| 步 | 内容 |
+|---|---|
+| 4A | 文章详情 SSR + 真实 404 |
+| 4B | 首页 SSR + 零 JS |
+| 4C | 独立页面 SSR + sitemap / robots / og |
+
+**公开页面现在全部服务端渲染，后台仍然是 SPA。**
+测试：60 → 72。
 
 ---
 
