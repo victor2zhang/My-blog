@@ -89,7 +89,8 @@
             more.className = 'tag-suggest-more';
 
             const link = document.createElement('a');
-            link.href = '/admin/tags';
+            // 带上来源，管理页的"返回"就能回到当前编辑页
+            link.href = '/admin/tags?from=' + encodeURIComponent(location.pathname);
             link.target = '_blank';
             link.rel = 'noopener';
             link.textContent = '＋ 管理标签';

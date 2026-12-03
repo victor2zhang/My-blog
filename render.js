@@ -196,9 +196,9 @@ ${actions}<main class="article">
 /* ----------------------------- 独立页面 ----------------------------- */
 
 /**
- * @param {{ siteTitle: string, page: any, isPreview?: boolean, siteUrl: string, layout?: string, themeFile?: string }} options
+ * @param {{ siteTitle: string, page: any, isPreview?: boolean, user?: any, siteUrl: string, layout?: string, themeFile?: string }} options
  */
-function renderPagePage({ siteTitle, page, isPreview, siteUrl, layout, themeFile }) {
+function renderPagePage({ siteTitle, page, isPreview, user, siteUrl, layout, themeFile }) {
     const site = siteTitle || SITE_FALLBACK;
 
     let badge = '';
@@ -208,10 +208,17 @@ function renderPagePage({ siteTitle, page, isPreview, siteUrl, layout, themeFile
         badge = '<p class="draft-badge">草稿 · 从未发布，别人访问是 404</p>';
     }
 
+    const actions = user
+        ? `<div class="admin-bar">
+                <a href="/admin/pages">编辑页面</a>
+                <a href="/admin">管理</a>
+            </div>`
+        : '';
+
     const summary = toPlainText(page.body, 120);
 
     const body = `<div class="wrap">
-<main class="article">
+${actions}<main class="article">
     <p class="back"><a href="/">← 返回首页</a></p>
     ${badge}
     <h1 id="page-title">${escapeHtml(page.title)}</h1>

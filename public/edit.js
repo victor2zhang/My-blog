@@ -50,7 +50,7 @@
 
     categorySelect.addEventListener('change', () => {
         if (categorySelect.value === '__manage__') {
-            window.open('/admin/categories', '_blank', 'noopener');
+            window.open('/admin/categories?from=' + encodeURIComponent(location.pathname), '_blank', 'noopener');
             categorySelect.value = lastCategoryId;
             return;
         }

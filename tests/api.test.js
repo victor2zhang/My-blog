@@ -979,6 +979,15 @@ test('登录后 /admin/categories 返回分类管理页', async () => {
     assert.ok(html.includes('/categories.js'));
 });
 
+test('登录后独立页面显示管理入口，游客看不到', async () => {
+    const loggedIn = await (await fetch(base + '/about', { headers: { cookie } })).text();
+    assert.ok(loggedIn.includes('admin-bar'), '登录后应有管理条');
+    assert.ok(loggedIn.includes('href="/admin/pages"'), '应有编辑页面入口');
+
+    const anonymous = await (await fetch(base + '/about')).text();
+    assert.ok(!anonymous.includes('admin-bar'), '游客不该看到管理条');
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

@@ -3,6 +3,21 @@
     const errorBox = document.getElementById('error');
     const createForm = /** @type {HTMLFormElement} */ (document.getElementById('create-form'));
 
+    /* -------------------- 从编辑页跳过来：返回时回到编辑页 -------------------- */
+
+    (function handleReturnTo() {
+        const from = new URLSearchParams(location.search).get('from');
+
+        // 只接受站内绝对路径，避免被拿来做跳转
+        if (!from || !from.startsWith('/') || from.startsWith('//')) return;
+
+        const back = document.querySelector('.admin-nav a[href="/"]');
+        if (!back) return;
+
+        back.setAttribute('href', from);
+        back.textContent = '← 返回编辑';
+    })();
+
     function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, (ch) => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

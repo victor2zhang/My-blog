@@ -682,7 +682,7 @@ Sitemap: ${siteUrl}/sitemap.xml
         const published = getPublishedPage(maybeSlug);
 
         if (published) {
-            const html = renderPagePage({ siteTitle, page: published, siteUrl, ...viewOptions(req) });
+            const html = renderPagePage({ siteTitle, page: published, user, siteUrl, ...viewOptions(req) });
             res.writeHead(200, {
                 'Content-Type': 'text/html; charset=utf-8',
                 'Content-Length': Buffer.byteLength(html),
@@ -699,6 +699,7 @@ Sitemap: ${siteUrl}/sitemap.xml
                     siteTitle,
                     page: preview,
                     isPreview: Boolean(preview.preview),
+                    user,
                     siteUrl,
                     ...viewOptions(req),
                 });
