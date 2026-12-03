@@ -981,11 +981,24 @@ test('登录后 /admin/categories 返回分类管理页', async () => {
 
 test('登录后独立页面显示管理入口，游客看不到', async () => {
     const loggedIn = await (await fetch(base + '/about', { headers: { cookie } })).text();
-    assert.ok(loggedIn.includes('admin-bar'), '登录后应有管理条');
-    assert.ok(loggedIn.includes('href="/admin/pages"'), '应有编辑页面入口');
+    assert.ok(loggedIn.includes('article-actions'), '登录后应有管理操作区');
+    assert.ok(loggedIn.includes('/admin/pages'), '应有编辑页面入口');
 
     const anonymous = await (await fetch(base + '/about')).text();
-    assert.ok(!anonymous.includes('admin-bar'), '游客不该看到管理条');
+    assert.ok(!anonymous.includes('article-actions'), '游客不该看到管理操作');
+});
+
+test('登录后文章详情页底部有编辑按钮，游客没有', async () => {
+    const list = await (await fetch(base + '/api/posts')).json();
+    const id = list[0].id;
+
+    const loggedIn = await (await fetch(base + '/p/' + id, { headers: { cookie } })).text();
+    assert.ok(loggedIn.includes('article-actions'), '登录后应有操作区');
+    assert.ok(loggedIn.includes(`href="/edit/${id}"`), '应有编辑链接');
+    assert.ok(loggedIn.includes('编辑这篇文章'));
+
+    const anonymous = await (await fetch(base + '/p/' + id)).text();
+    assert.ok(!anonymous.includes('article-actions'), '游客不该看到操作区');
 });
 
 test('登出后会话失效', async () => {

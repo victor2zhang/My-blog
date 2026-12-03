@@ -157,10 +157,10 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
     }
 
     const actions = user
-        ? `<div class="admin-bar">
-                <a href="/edit/${post.id}">编辑</a>
-                <a href="/admin">管理</a>
-           </div>`
+        ? `<div class="article-actions">
+                <a class="btn" href="/edit/${post.id}">编辑这篇文章</a>
+                <a class="btn btn-secondary" href="/admin">管理后台</a>
+            </div>`
         : '';
 
     const date = formatDate(post.published_at);
@@ -172,13 +172,14 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
     const summary = toPlainText(post.body, 120);
 
     const body = `<div class="wrap">
-${actions}<main class="article">
+<main class="article">
     <p class="back"><a href="/">← 返回首页</a></p>
     ${draftBadge}
     <h1 id="post-title">${escapeHtml(post.title)}</h1>
     <p class="post-meta">${date ? `<time>${date}</time>` : ''}</p>
     <div id="post-body">${renderBody(post.body)}</div>
     ${tagLine}
+    ${actions}
 </main>
 </div>`;
 
@@ -209,20 +210,21 @@ function renderPagePage({ siteTitle, page, isPreview, user, siteUrl, layout, the
     }
 
     const actions = user
-        ? `<div class="admin-bar">
-                <a href="/admin/pages">编辑页面</a>
-                <a href="/admin">管理</a>
+        ? `<div class="article-actions">
+                <a class="btn" href="/admin/pages">编辑这个页面</a>
+                <a class="btn btn-secondary" href="/admin">管理后台</a>
             </div>`
         : '';
 
     const summary = toPlainText(page.body, 120);
 
     const body = `<div class="wrap">
-${actions}<main class="article">
+<main class="article">
     <p class="back"><a href="/">← 返回首页</a></p>
     ${badge}
     <h1 id="page-title">${escapeHtml(page.title)}</h1>
     <div id="page-body">${renderBody(page.body)}</div>
+    ${actions}
 </main>
 </div>`;
 
