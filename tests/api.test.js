@@ -362,6 +362,25 @@ test('标签支持中文逗号、空格、顿号分隔', async () => {
     assert.deepStrictEqual(post.tags.slice().sort(), ['甲', '乙', '丙', '丁'].sort());
 });
 
+test('删文章后，只被它使用的标签会被清掉', async () => {
+    const res = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=临时文章&body=正文&tags=独一无二的标签',
+    });
+    assert.strictEqual(res.status, 201);
+
+    const { id } = await res.json();
+
+    let tags = await (await fetch(base + '/api/tags')).json();
+    assert.ok(tags.some((t) => t.name === '独一无二的标签'), '发布后标签应存在');
+
+    await fetch(base + '/api/posts/' + id, { method: 'DELETE', headers: { cookie } });
+
+    tags = await (await fetch(base + '/api/tags')).json();
+    assert.ok(!tags.some((t) => t.name === '独一无二的标签'), '没人用的标签应被清掉');
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

@@ -107,11 +107,8 @@
                 renderChips();
             }
 
-            // 新加的标签也进候选池，方便下次选
-            if (!candidates.includes(name)) {
-                candidates.push(name);
-            }
-
+            // 注意：不要把用户临时输入的名字塞进候选池。
+            // 候选池只来自服务端（已存在的标签），否则删掉的词还会一直推荐。
             hideSuggest();
         }
 

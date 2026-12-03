@@ -89,7 +89,12 @@ function updatePost(id,title,body,categoryId){
 }
 
 function deletePost(id){
+    // 关联行有外键级联，但保险起见手动清一次
+    db.prepare(`DELETE FROM post_tags WHERE post_id = ?`).run(id);
     db.prepare(`DELETE FROM posts WHERE id = ?`).run(id);
+
+    // 清掉没人用的标签（避免打字试出来的标签永远堆在库里）
+    db.prepare(`DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM post_tags)`).run();
 }
 
 function getPostById(id){
