@@ -78,15 +78,18 @@
 ## 数据模型
 
 ```
-posts:       id, title, body, category_id, status(draft|published), published_at
+posts:       id, title, body, category_id, status(draft|published), published_at,
+             draft_title, draft_body, draft_category_id, draft_tags(JSON)
 categories:  id, name
 tags:        id, name
 post_tags:   post_id, tag_id（复合主键）
-pages:       id, slug, title, body, status
+pages:       id, slug, title, body, status, draft_title, draft_body
 settings:    key, value
 users:       id, username, password_hash
 sessions:    内存 Map（不在数据库里）
 ```
+
+**草稿模型**：`title/body` 是线上版本，`draft_*` 是待发布修改（NULL = 没有）。`status='draft'` 表示从未发布过。
 
 ## 踩过的坑
 
