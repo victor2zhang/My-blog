@@ -35,14 +35,19 @@ after(async () => {
 
 /* ----------------------------- 静态页面 ----------------------------- */
 
-test('首页返回 HTML', async () => {
+test('首页由服务端渲染文章列表', async () => {
     const res = await fetch(base + '/');
     assert.strictEqual(res.status, 200);
     assert.match(res.headers.get('content-type'), /text\/html/);
 
     const html = await res.text();
     assert.ok(html.includes('id="post-list"'));
-    assert.ok(html.includes('/app.js'));
+    assert.ok(html.includes('id="site-title"'));
+    assert.ok(!html.includes('/app.js'), '不再需要前端脚本渲染首页');
+
+    // 已发布的文章标题应该直接出现在 HTML 里
+    const posts = await (await fetch(base + '/api/posts')).json();
+    assert.ok(html.includes(posts[0].title), '首页 HTML 里应该有文章标题');
 });
 
 test('样式表返回 text/css', async () => {

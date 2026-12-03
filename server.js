@@ -12,7 +12,7 @@ const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         getAllSettings, setSetting,
         listMedia, getMediaById, createMedia, deleteMedia,
         getSetting } = require('./db.js');
-const { renderPostPage, renderNotFound } = require('./render.js');
+const { renderPostPage, renderNotFound, renderHomePage } = require('./render.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
@@ -68,7 +68,7 @@ function json(res,status,data){
 }
 
 function serverStatic(res,urlPath){
-    const rel = urlPath === '/' ? 'index.html' :urlPath.replace(/^\/+/, '');
+    const rel = urlPath.replace(/^\/+/, '');
     //const rel = urlPath.replace(/^\/+/, '');
 
     const filePath = path.normalize(path.join(PUBLIC_DIR,rel));
@@ -94,13 +94,42 @@ function serverStatic(res,urlPath){
 
 const server = http.createServer((req, res) =>{
 
-    //有文件，就直接发，不用走路由
     const pathname = req.url.split('?')[0];
-    if (serverStatic(res,pathname)) return;
 
     const token = getCookie(req,'sid');
     const userId = getSessionUserId(token);
     const user = userId ? getUserById(userId) : null;
+
+    // 首页：直接渲染完整 HTML（SEO + 首屏）
+    if (req.method === 'GET' && pathname === '/') {
+        const siteTitle = getSetting('site_title', '我的博客');
+        const siteDescription = getSetting('site_description', '');
+        const html = renderHomePage({
+            siteTitle,
+            siteDescription,
+            posts: listPosts('published'),
+            user,
+        });
+
+        res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Length': Buffer.byteLength(html),
+        });
+        res.end(html);
+        return;
+    }
+
+    // 退出登录（普通表单提交，不依赖 JS）
+    if (req.method === 'POST' && pathname === '/logout') {
+        destroySession(token);
+        res.writeHead(303, { Location: '/', 'Set-Cookie': 'sid=; Path=/; Max-Age=0' });
+        res.end();
+        return;
+    }
+
+    //有文件，就直接发，不用走路由
+    if (serverStatic(res,pathname)) return;
+
 
     if(req.method === 'GET' && pathname ==='/api/me'){
         return json(res,200,{user});

@@ -90,4 +90,43 @@ function renderNotFound(siteTitle) {
     return htmlShell(`页面不存在 · ${site}`, '', body);
 }
 
-module.exports = { escapeHtml, renderBody, renderPostPage, renderNotFound };
+/**
+ * 首页：文章列表直接渲染进 HTML
+ * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any }} options
+ */
+function renderHomePage({ siteTitle, siteDescription, posts, user }) {
+    const site = siteTitle || SITE_FALLBACK;
+
+    const nav = user
+        ? `<nav id="nav">
+            <span>你好，${escapeHtml(user.username)}</span>
+            <a href="/admin">管理</a>
+            <a href="/new">写文章</a>
+            <form method="post" action="/logout" class="inline-form"><button type="submit">退出</button></form>
+        </nav>`
+        : `<nav id="nav"><a href="/login">登录</a></nav>`;
+
+    const items = posts.map((post) => {
+        const category = post.category
+            ? `<span class="cat">${escapeHtml(post.category)}</span>`
+            : '';
+        const pending = post.has_draft
+            ? ' <span class="badge pending">有改动</span>'
+            : '';
+
+        return `<li><a href="/p/${post.id}">${escapeHtml(post.title)}</a>${category}${pending}</li>`;
+    }).join('');
+
+    const description = siteDescription
+        ? `<p class="site-desc">${escapeHtml(siteDescription)}</p>`
+        : '';
+
+    const body = `<h1 id="site-title">${escapeHtml(site)}</h1>
+${nav}
+${description}
+<ul id="post-list">${items || '<li class="empty">还没有文章</li>'}</ul>`;
+
+    return htmlShell(site, siteDescription || '', body);
+}
+
+module.exports = { escapeHtml, renderBody, renderPostPage, renderNotFound, renderHomePage };

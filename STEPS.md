@@ -732,9 +732,65 @@ if (preview && user) {
 | 4 | 正文里写 `![图](/uploads/x.png)` | 渲染成图片 |
 | 5 | 登录后 `/p/13?preview=1` | 显示草稿，带黄条提示 |
 
-## 4B：首页与列表页 ⬜
+## 4B：首页服务端渲染 ✅
 
-## 4C：sitemap / robots / og 标签 ⬜
+### 为什么
+
+首页是搜索引擎最常抓的页面，之前只返回一个空 `<ul>`。
+
+### 改动
+
+| 文件 | 变化 |
+|---|---|
+| `render.js` | 新增 `renderHomePage` |
+| `server.js` | `/` 在静态服务**之前**处理；新增 `POST /logout`（普通表单，不依赖 JS） |
+| `public/index.html`、`public/app.js` | **删除**（首页不再需要前端脚本） |
+| `style.css` | 新增 `.inline-form`、`.site-desc`、`.empty` |
+
+### 关键点
+
+**① 登录状态在服务端就知道**
+
+```js
+const token = getCookie(req, 'sid');
+const userId = getSessionUserId(token);
+const user = userId ? getUserById(userId) : null;
+```
+
+所以导航直接渲染成"登录"或"你好 + 管理 + 写文章 + 退出"——**不需要先请求 `/api/me`**。
+
+**② 退出登录用普通表单，不需要 JS**
+
+```html
+<form method="post" action="/logout"><button>退出</button></form>
+```
+
+```js
+if (req.method === 'POST' && pathname === '/logout') {
+    destroySession(token);
+    res.writeHead(303, { Location: '/', 'Set-Cookie': 'sid=; Path=/; Max-Age=0' });
+    res.end();
+    return;
+}
+```
+
+`/api/logout` 仍然保留（给后台 SPA 用）。
+
+**③ 首页现在零 JavaScript**
+
+打开首页 → 浏览器只加载一个 HTML 和一个 CSS。**没有 fetch、没有渲染脚本。**
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | 访问首页 | 文章列表立刻出现 |
+| 2 | 查看源代码 | 每篇文章标题都在 HTML 里 |
+| 3 | 未登录 | 导航只有「登录」 |
+| 4 | 登录后 | 「你好，admin / 管理 / 写文章 / 退出」 |
+| 5 | 点「退出」 | 回到首页，变回未登录 |
+
+## 4C：独立页面 SSR + sitemap / og 标签 ⬜
 
 ---
 
