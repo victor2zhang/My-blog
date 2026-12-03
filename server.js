@@ -2,7 +2,10 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { listPosts, createPost, getPostById, findUserByUserName, getUserById, updatePost, deletePost,
-        listCategories, createCategory,listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags } = require('./db.js');
+        listCategories, createCategory,
+        listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
+        listPages, getPageBySlug, getPageById, createPage, updatePage, deletePage,
+        getAllSettings, setSetting } = require('./db.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
@@ -302,6 +305,116 @@ const server = http.createServer((req, res) =>{
             }
         });
         return;
+    }
+
+
+    // ---------------- 站点设置 ----------------
+
+    if (req.method === 'GET' && pathname === '/api/settings') {
+        return json(res, 200, getAllSettings());
+    }
+
+    if (req.method === 'POST' && pathname === '/api/settings') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const form = new URLSearchParams(raw);
+
+            // 只允许改这几个键，避免乱写
+            for (const key of ['site_title', 'site_description']) {
+                const value = form.get(key);
+                if (value !== null) setSetting(key, value.trim());
+            }
+
+            json(res, 200, getAllSettings());
+        });
+        return;
+    }
+
+    // ---------------- 独立页面 ----------------
+
+    if (req.method === 'GET' && pathname === '/api/pages') {
+        const wanted = new URLSearchParams(req.url.split('?')[1] || '').get('status');
+        const status = wanted === 'all' && user ? 'all' : 'published';
+        return json(res, 200, listPages(status));
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/api/pages/')) {
+        const slug = decodeURIComponent((pathname.split('/')[3] || '').trim());
+        const page = getPageBySlug(slug);
+
+        if (!page) return json(res, 404, { error: '页面不存在' });
+        if (page.status !== 'published' && !user) return json(res, 404, { error: '页面不存在' });
+
+        return json(res, 200, page);
+    }
+
+    if (req.method === 'POST' && pathname === '/api/pages') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const form = new URLSearchParams(raw);
+            const slug = (form.get('slug') || '').trim();
+            const title = (form.get('title') || '').trim();
+            const body = (form.get('body') || '').trim();
+            const status = form.get('status') === 'draft' ? 'draft' : 'published';
+
+            if (!slug || !title) return json(res, 400, { error: '地址和标题都不能为空' });
+            if (slug.includes('/')) return json(res, 400, { error: '地址里不能有斜杠' });
+            if (getPageBySlug(slug)) return json(res, 409, { error: '这个地址已经被占用了' });
+
+            const id = createPage(slug, title, body, status);
+            json(res, 201, { id, slug });
+        });
+        return;
+    }
+
+    const pageMatch = pathname.match(/^\/api\/pages\/(\d+)$/);
+    if (pageMatch && (req.method === 'POST' || req.method === 'DELETE')) {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        const id = Number(pageMatch[1]);
+        if (!getPageById(id)) return json(res, 404, { error: '页面不存在' });
+
+        if (req.method === 'DELETE') {
+            deletePage(id);
+            return json(res, 200, { ok: true });
+        }
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const form = new URLSearchParams(raw);
+            const slug = (form.get('slug') || '').trim();
+            const title = (form.get('title') || '').trim();
+            const body = (form.get('body') || '').trim();
+            const status = form.get('status') === 'draft' ? 'draft' : 'published';
+
+            if (!slug || !title) return json(res, 400, { error: '地址和标题都不能为空' });
+
+            const owner = getPageBySlug(slug);
+            if (owner && Number(owner.id) !== id) return json(res, 409, { error: '这个地址已经被占用了' });
+
+            updatePage(id, slug, title, body, status);
+            json(res, 200, { ok: true });
+        });
+        return;
+    }
+
+    // 形如 /about 的地址：查 pages 表，有就发页面壳
+    const maybeSlug = pathname.replace(/^\/+/, '');
+    if (req.method === 'GET' && maybeSlug && !maybeSlug.includes('/')) {
+        const page = getPageBySlug(maybeSlug);
+        if (page && (page.status === 'published' || user)) {
+            return serverStatic(res, '/page.html');
+        }
     }
 
 

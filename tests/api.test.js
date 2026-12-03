@@ -435,6 +435,90 @@ test('发布草稿后出现在公开列表', async () => {
     assert.ok(post.published_at, '应该有发布时间');
 });
 
+/* ---------------------------- 独立页面与站点设置 ---------------------------- */
+
+test('站点设置有默认值', async () => {
+    const settings = await (await fetch(base + '/api/settings')).json();
+    assert.ok(settings.site_title, '应该有默认站点标题');
+});
+
+test('未登录不能改站点设置', async () => {
+    const res = await fetch(base + '/api/settings', {
+        method: 'POST',
+        body: 'site_title=黑客改的',
+    });
+    assert.strictEqual(res.status, 401);
+});
+
+test('登录后可以改站点标题', async () => {
+    const res = await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'site_title=我的小站&site_description=随便写写',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const settings = await res.json();
+    assert.strictEqual(settings.site_title, '我的小站');
+    assert.strictEqual(settings.site_description, '随便写写');
+});
+
+test('可以创建独立页面，并通过地址访问', async () => {
+    const res = await fetch(base + '/api/pages', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'slug=about&title=关于我&body=你好，我是站长。',
+    });
+    assert.strictEqual(res.status, 201);
+
+    const page = await (await fetch(base + '/api/pages/about')).json();
+    assert.strictEqual(page.title, '关于我');
+
+    // /about 这个地址应该返回页面壳
+    const shell = await fetch(base + '/about');
+    assert.strictEqual(shell.status, 200);
+    assert.ok((await shell.text()).includes('page-title'));
+});
+
+test('页面地址不能重复', async () => {
+    const res = await fetch(base + '/api/pages', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'slug=about&title=另一个关于',
+    });
+    assert.strictEqual(res.status, 409);
+});
+
+test('不存在的页面返回 404', async () => {
+    const res = await fetch(base + '/api/pages/no-such-page');
+    assert.strictEqual(res.status, 404);
+});
+
+test('可以修改和删除页面', async () => {
+    const created = await fetch(base + '/api/pages', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'slug=temp&title=临时页面&body=内容',
+    });
+    const { id } = await created.json();
+
+    let res = await fetch(base + '/api/pages/' + id, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'slug=temp&title=改过的标题&body=内容',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const page = await (await fetch(base + '/api/pages/temp')).json();
+    assert.strictEqual(page.title, '改过的标题');
+
+    res = await fetch(base + '/api/pages/' + id, { method: 'DELETE', headers: { cookie } });
+    assert.strictEqual(res.status, 200);
+
+    const gone = await fetch(base + '/api/pages/temp');
+    assert.strictEqual(gone.status, 404);
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

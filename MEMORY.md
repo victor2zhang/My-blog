@@ -82,6 +82,8 @@ posts:       id, title, body, category_id, status(draft|published), published_at
 categories:  id, name
 tags:        id, name
 post_tags:   post_id, tag_id（复合主键）
+pages:       id, slug, title, body, status
+settings:    key, value
 users:       id, username, password_hash
 sessions:    内存 Map（不在数据库里）
 ```

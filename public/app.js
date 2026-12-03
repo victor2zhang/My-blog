@@ -25,6 +25,14 @@
     }
 
     async function init(){
+        // 站点标题来自数据库
+        const settingsRes = await fetch('/api/settings');
+        const settings = await settingsRes.json();
+        const siteTitle = settings.site_title || '我的博客';
+        document.title = siteTitle;
+        document.getElementById('site-title').textContent = siteTitle;
+
+        // 我是谁
         const meRes = await fetch('/api/me');
         const me = await meRes.json();
         renderNav(me.user);

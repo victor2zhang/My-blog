@@ -42,6 +42,23 @@ db.exec(`
     )
     `);
 
+db.exec(`
+    CREATE TABLE IF NOT EXISTS pages(
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        slug    TEXT NOT NULL UNIQUE,
+        title   TEXT NOT NULL,
+        body    TEXT NOT NULL,
+        status  TEXT NOT NULL DEFAULT 'published'
+    )
+    `);
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS settings(
+        key     TEXT PRIMARY KEY,
+        value   TEXT NOT NULL
+    )
+    `);
+
 db.exec('PRAGMA foreign_keys = ON');
 
 /**
@@ -240,6 +257,68 @@ function setPostTags(postId,names){
 
 
 
+// ---------------- 独立页面 ----------------
+
+function listPages(status = 'published') {
+    if (status === 'all') {
+        return db.prepare('SELECT id, slug, title, body, status FROM pages ORDER BY id').all();
+    }
+    return db.prepare('SELECT id, slug, title, body, status FROM pages WHERE status = ? ORDER BY id').all(status);
+}
+
+function getPageBySlug(slug) {
+    return db.prepare('SELECT id, slug, title, body, status FROM pages WHERE slug = ?').get(slug);
+}
+
+function getPageById(id) {
+    return db.prepare('SELECT id, slug, title, body, status FROM pages WHERE id = ?').get(id);
+}
+
+function createPage(slug, title, body, status = 'published') {
+    const info = db.prepare('INSERT INTO pages(slug, title, body, status) VALUES (?, ?, ?, ?)')
+        .run(slug, title, body, status);
+    return Number(info.lastInsertRowid);
+}
+
+function updatePage(id, slug, title, body, status = 'published') {
+    db.prepare('UPDATE pages SET slug = ?, title = ?, body = ?, status = ? WHERE id = ?')
+        .run(slug, title, body, status, id);
+}
+
+function deletePage(id) {
+    db.prepare('DELETE FROM pages WHERE id = ?').run(id);
+}
+
+// ---------------- 站点设置 ----------------
+
+function getAllSettings() {
+    /** @type {Record<string, string>} */
+    const result = {};
+    for (const row of db.prepare('SELECT key, value FROM settings').all()) {
+        result[String(row.key)] = String(row.value);
+    }
+    return result;
+}
+
+function getSetting(key, fallback = '') {
+    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+    return row ? String(row.value) : fallback;
+}
+
+function setSetting(key, value) {
+    db.prepare(`
+        INSERT INTO settings(key, value) VALUES (?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    `).run(key, value);
+}
+
+// 首次运行写入默认站点信息
+if (db.prepare('SELECT COUNT(*) AS n FROM settings').get().n === 0) {
+    setSetting('site_title', '我的博客');
+    setSetting('site_description', '记录与分享');
+    console.log('已写入默认站点设置');
+}
+
 function findUserByUserName(username){
     return db.prepare('SELECT * FROM users WHERE username = ?').get(username);
 }
@@ -255,6 +334,8 @@ function getUserById(id){
 module.exports = {
     listPosts, createPost, getPostById, updatePost, deletePost,
     listCategories, getCategoryById, createCategory, deleteCategory,
-    findUserByUserName, createUser, getUserById,
     listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
+    listPages, getPageBySlug, getPageById, createPage, updatePage, deletePage,
+    getAllSettings, getSetting, setSetting,
+    findUserByUserName, createUser, getUserById,
 };

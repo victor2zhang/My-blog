@@ -161,7 +161,8 @@ nav button:hover {
   margin-bottom: 24px;
 }
 
-#post-body {
+#post-body,
+#page-body {
   white-space: pre-wrap;
   font-size: 1.02rem;
   line-height: 1.9;

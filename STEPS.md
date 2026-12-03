@@ -165,7 +165,66 @@ function ensureColumn(table, column, definition) {
 | `PRAGMA table_info` 结果缓存 | 加完一列后数组就过期了，连续加多列要重新查（所以抽成了函数） |
 | 草稿泄露 | 详情接口必须判断 `status !== 'published' && !user` → 404 |
 
-## 1D：独立页面 + 站点设置 ⬜
+## 1D：独立页面 + 站点设置 ✅
+
+### 做了什么
+
+| 层 | 改动 |
+|---|---|
+| 数据库 | `pages`（slug/title/body/status）、`settings`（key/value）；首次运行写入默认站点信息 |
+| 数据层 | 页面 CRUD；`getAllSettings` / `getSetting` / `setSetting` |
+| 接口 | `GET /api/settings`、`POST /api/settings`（管理员）；`GET /api/pages`、`GET /api/pages/:slug`、`POST /api/pages`、`POST /api/pages/:id`、`DELETE /api/pages/:id` |
+| 前端 | 新增 `page.html` + `page.js`；首页标题从设置读；`#page-body` 样式 |
+| 测试 | 新增 7 个用例，38 → 45 |
+
+### 干净的 URL：`/about`
+
+页面不用 `/pg/about`，而是直接 `/about`。
+
+实现放在**所有已知路由之后**：
+
+```js
+const maybeSlug = pathname.replace(/^\/+/, '');
+if (req.method === 'GET' && maybeSlug && !maybeSlug.includes('/')) {
+    const page = getPageBySlug(maybeSlug);
+    if (page && (page.status === 'published' || user)) {
+        return serverStatic(res, '/page.html');
+    }
+}
+```
+
+**顺序很关键**：先让 `/`、`/login`、`/api/*` 这些已知路由处理，剩下的才当页面地址查。
+
+### 设置用 upsert 写入
+
+```js
+function setSetting(key, value) {
+    db.prepare(`
+        INSERT INTO settings(key, value) VALUES (?, ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    `).run(key, value);
+}
+```
+
+`ON CONFLICT ... DO UPDATE` 就是 SQL 的 upsert——有就更新，没有就插入。
+
+### 白名单
+
+`POST /api/settings` 只接受 `site_title`、`site_description` 两个键，避免前端乱写字段。
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | `GET /api/settings` | `{site_title, site_description}` |
+| 2 | 登录后改 `site_title` | 首页标题跟着变 |
+| 3 | 建一个 slug=about 的页面 | 访问 `/about` 能打开 |
+| 4 | 访问不存在的 slug | 404 |
+| 5 | 未登录改设置 | 401 |
+
+---
+
+# 第 2 期：后台工作台（未开始）
 
 - `pages` 表（关于、友情链接）
 - `settings` 表（站点标题、描述、页脚）
