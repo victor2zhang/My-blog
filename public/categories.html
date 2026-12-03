@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分类管理</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/theme.js"></script>
+</head>
+<body>
+    <div class="wrap wide">
+        <nav class="admin-nav">
+            <a href="/">← 回到网站</a>
+            <span class="divider">/</span>
+            <a href="/admin">文章</a>
+            <strong>分类</strong>
+            <a href="/admin/tags">标签</a>
+            <a href="/admin/pages">页面</a>
+            <a href="/admin/media">媒体</a>
+            <a href="/admin/settings">设置</a>
+        </nav>
+
+        <p id="error" hidden></p>
+
+        <form id="create-form" class="admin-create">
+            <input name="name" placeholder="新分类名" required>
+            <button type="submit">添加</button>
+        </form>
+
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>分类</th>
+                    <th>文章数</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="category-rows"></tbody>
+        </table>
+    </div>
+
+    <script src="/categories.js"></script>
+</body>
+</html>

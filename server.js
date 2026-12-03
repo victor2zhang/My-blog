@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         savePostDraft, publishPost, deletePost,
         findUserByUserName, getUserById,
-        listCategories, createCategory,
+        listCategories, getCategoryById, createCategory, renameCategory, deleteCategory,
         listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
         listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
         createPage, savePageDraft, publishPage, deletePage,
@@ -258,6 +258,10 @@ Sitemap: ${siteUrl}/sitemap.xml
         return serverStatic(res, '/tags.html');
     }
 
+    if(req.method === 'GET' && pathname ==='/admin/categories'){
+        return serverStatic(res, '/categories.html');
+    }
+
     if(req.method === 'GET' && pathname ==='/admin/pages'){
         return serverStatic(res, '/pages.html');
     }
@@ -468,6 +472,35 @@ Sitemap: ${siteUrl}/sitemap.xml
                 json(res, 201, { id, name });
             } catch (err) {
                 // UNIQUE 约束失败 = 重名
+                json(res, 409, { error: '这个分类已经存在' });
+            }
+        });
+        return;
+    }
+
+    const categoryMatch = pathname.match(/^\/api\/categories\/(\d+)$/);
+    if (categoryMatch && (req.method === 'POST' || req.method === 'DELETE')) {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        const categoryId = Number(categoryMatch[1]);
+        if (!getCategoryById(categoryId)) return json(res, 404, { error: '分类不存在' });
+
+        if (req.method === 'DELETE') {
+            deleteCategory(categoryId);
+            return json(res, 200, { ok: true });
+        }
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const name = (new URLSearchParams(raw).get('name') || '').trim();
+            if (!name) return json(res, 400, { error: '分类名不能为空' });
+
+            try {
+                renameCategory(categoryId, name);
+                json(res, 200, { ok: true });
+            } catch (err) {
                 json(res, 409, { error: '这个分类已经存在' });
             }
         });

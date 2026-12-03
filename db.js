@@ -326,6 +326,10 @@ function deleteCategory(id) {
     db.prepare('DELETE FROM categories WHERE id = ?').run(id);
 }
 
+function renameCategory(id, name) {
+    db.prepare('UPDATE categories SET name = ? WHERE id = ?').run(name, id);
+}
+
 //列出所有标签（带有文章数量）
 function listTags(){
     return db.prepare(`SELECT t.id, t.name, COUNT(pt.post_id) AS post_count
@@ -556,7 +560,7 @@ function getUserById(id){
 module.exports = {
     listPosts, createPost, getPostById, getPostRow, getPostPreview,
     savePostDraft, publishPost, deletePost,
-    listCategories, getCategoryById, createCategory, deleteCategory,
+    listCategories, getCategoryById, createCategory, renameCategory, deleteCategory,
     listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
     listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
     createPage, savePageDraft, publishPage, deletePage,

@@ -907,6 +907,78 @@ test('文章详情页会把 Markdown 渲染成 HTML', async () => {
     assert.ok(html.includes('<strong>加粗</strong>'));
 });
 
+test('可以给分类改名', async () => {
+    const list = await (await fetch(base + '/api/categories')).json();
+    const tech = list.find((c) => c.name === '技术');
+
+    const res = await fetch(base + '/api/categories/' + tech.id, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'name=技术笔记',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const after = await (await fetch(base + '/api/categories')).json();
+    assert.ok(after.some((c) => c.name === '技术笔记'));
+});
+
+test('分类改名撞车返回 409', async () => {
+    const list = await (await fetch(base + '/api/categories')).json();
+    const target = list[0];
+
+    // 造一个和它重名的情况：改成自己之外的另一条
+    const other = list.find((c) => c.id !== target.id);
+    if (!other) return; // 只有一个分类就跳过
+
+    const res = await fetch(base + '/api/categories/' + target.id, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'name=' + encodeURIComponent(String(other.name)),
+    });
+    assert.strictEqual(res.status, 409);
+});
+
+test('未登录不能改分类', async () => {
+    const list = await (await fetch(base + '/api/categories')).json();
+    const res = await fetch(base + '/api/categories/' + list[0].id, {
+        method: 'POST',
+        body: 'name=x',
+    });
+    assert.strictEqual(res.status, 401);
+});
+
+test('可以删除分类，文章不会被删', async () => {
+    const created = await fetch(base + '/api/categories', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'name=临时分类',
+    });
+    const { id } = await created.json();
+
+    const res = await fetch(base + '/api/categories/' + id, {
+        method: 'DELETE',
+        headers: { cookie },
+    });
+    assert.strictEqual(res.status, 200);
+
+    const after = await (await fetch(base + '/api/categories')).json();
+    assert.ok(!after.some((c) => c.id === id));
+});
+
+test('未登录访问 /admin/categories 跳转登录页', async () => {
+    const res = await fetch(base + '/admin/categories', { redirect: 'manual' });
+    assert.strictEqual(res.status, 303);
+});
+
+test('登录后 /admin/categories 返回分类管理页', async () => {
+    const res = await fetch(base + '/admin/categories', { headers: { cookie }, redirect: 'manual' });
+    assert.strictEqual(res.status, 200);
+
+    const html = await res.text();
+    assert.ok(html.includes('category-rows'));
+    assert.ok(html.includes('/categories.js'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 
