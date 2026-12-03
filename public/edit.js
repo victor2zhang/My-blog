@@ -5,7 +5,6 @@
     const titleInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="title"]'));
     const bodyInput = /** @type {HTMLTextAreaElement} */ (form.querySelector('textarea[name="body"]'));
     const categorySelect = /** @type {HTMLSelectElement} */ (document.getElementById('category-select'));
-    const statusSelect = /** @type {HTMLSelectElement} */ (document.getElementById('status-select'));
 
     // 标签输入控件（tag-input.js 提供的全局函数）
     const createTagInput = /** @type {any} */ (window).createTagInput;
@@ -40,14 +39,14 @@
     }
 
     async function init() {
-        const res = await fetch('/api/posts/' + id);
+        // ?preview=1：有草稿就编辑草稿，否则就是线上内容
+        const res = await fetch('/api/posts/' + id + '?preview=1');
         if (!res.ok) throw new Error('文章不存在');
 
         const post = await res.json();
         titleInput.value = post.title;      // 预填
         bodyInput.value = post.body;
         tagInput.setTags(post.tags || []);
-        statusSelect.value = post.status || 'published';
         document.title = '编辑：' + post.title;
 
         await loadCategories(post.category_id);
@@ -61,6 +60,10 @@
         for (const [key, value] of data) {
             body.append(key, String(value));
         }
+
+        // 点的是"保存草稿"还是"保存并发布"
+        const submitter = /** @type {HTMLButtonElement|undefined} */ (event.submitter);
+        body.append('action', submitter && submitter.value === 'draft' ? 'draft' : 'publish');
 
         try {
             const res = await fetch('/api/posts/' + id, { method: 'POST', body });

@@ -430,6 +430,64 @@ const action = submitter && submitter.value === 'draft' ? 'draft' : 'publish';
 
 文章目前是"草稿 = 下线"。要不要改成同样的"线上 + 草稿"模型，等做文章编辑体验时再定。
 
+## 2C 补充②：文章也改成"线上版本 + 待发布草稿" ✅
+
+### 为什么
+
+之前文章存草稿 = **直接下线**。改一篇已发布的文章时，只能先让它消失再改——这不对。
+
+### 新模型（和页面一致）
+
+| 字段 | 含义 |
+|---|---|
+| `title` / `body` / `category_id` | 线上版本 |
+| `draft_title` / `draft_body` / `draft_category_id` / `draft_tags` | 待发布草稿（NULL = 没有） |
+| `status` | `published` = 有过线上版本；`draft` = 从未发布 |
+
+**分类和标签也进草稿**（`draft_tags` 存 JSON 数组），这样"改一半"不会污染线上数据。
+
+### 接口
+
+```js
+GET  /api/posts/:id              // 线上版本 + has_draft
+GET  /api/posts/:id?preview=1    // 需登录：草稿优先
+POST /api/posts                  // action=publish | draft
+POST /api/posts/:id              // action=publish | draft
+```
+
+### 按钮
+
+发布页/编辑页底部：
+
+```html
+<button type="submit" name="action" value="draft" class="button-secondary">保存草稿</button>
+<button type="submit" name="action" value="publish">保存并发布</button>
+```
+
+前端读取 `event.submitter` 判断点的哪个：
+
+```js
+const submitter = event.submitter;
+body.append('action', submitter && submitter.value === 'draft' ? 'draft' : 'publish');
+```
+
+**注意**：`new FormData(form)` **不包含**提交按钮的值，必须手动补。
+
+### 后台三种状态
+
+| 状态 | 徽章 |
+|---|---|
+| 从没发布过 | `草稿 · 未发布`（黄） |
+| 已发布 + 有改动 | `已发布 · 有改动`（紫）+ 「预览草稿」 |
+| 已发布 + 无改动 | `已发布`（绿） |
+
+### 踩过的坑
+
+| 坑 | 说明 |
+|---|---|
+| 线上接口没带 `has_draft` | `getPostById` 要显式映射，不能直接返回数据库行 |
+| `FormData` 不含提交按钮 | 按钮的 `name/value` 不会自动进表单数据 |
+
 ## 2D：站点设置 ⬜
 
 ---

@@ -8,12 +8,18 @@
         }[ch]));
     }
 
-    function renderRow(post) {
-        const badge = post.status === 'draft'
-            ? '<span class="badge draft">草稿</span>'
-            : '<span class="badge published">已发布</span>';
+    function statusBadge(post) {
+        if (post.status === 'draft') return '<span class="badge draft">草稿 · 未发布</span>';
+        if (post.has_draft) return '<span class="badge pending">已发布 · 有改动</span>';
+        return '<span class="badge published">已发布</span>';
+    }
 
+    function renderRow(post) {
+        const badge = statusBadge(post);
         const category = post.category ? escapeHtml(post.category) : '—';
+        const previewLink = post.has_draft
+            ? `<a href="/p/${post.id}?preview=1" target="_blank">预览草稿</a>`
+            : '';
 
         return `
             <tr>
@@ -22,6 +28,7 @@
                 <td>${category}</td>
                 <td class="actions">
                     <a href="/edit/${post.id}">编辑</a>
+                    ${previewLink}
                     <button type="button" class="link-danger delete" data-id="${post.id}">删除</button>
                 </td>
             </tr>

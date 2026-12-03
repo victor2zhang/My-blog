@@ -45,6 +45,10 @@
             body.append(key, String(value));
         }
 
+        // 点的是"保存草稿"还是"保存并发布"
+        const submitter = /** @type {HTMLButtonElement|undefined} */ (event.submitter);
+        body.append('action', submitter && submitter.value === 'draft' ? 'draft' : 'publish');
+
         try {
             const res = await fetch('/api/posts', { method: 'POST', body });
             const result = await res.json();

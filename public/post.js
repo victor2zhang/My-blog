@@ -6,8 +6,9 @@
 
     async function init(){
         const id = location.pathname.split('/')[2];
+        const preview = new URLSearchParams(location.search).get('preview') === '1';
 
-        const res = await fetch('/api/posts/'+id);
+        const res = await fetch('/api/posts/' + id + (preview ? '?preview=1' : ''));
         if(!res.ok) throw new Error('文章不存在！');
 
         const post = await res.json();
@@ -16,11 +17,16 @@
         titleEl.textContent = post.title;
         bodyEl.textContent = post.body;
 
-        // 草稿提示（只有登录的人能看到草稿）
-        if (post.status === 'draft') {
+        // 草稿提示
+        if (post.preview) {
             const badge = document.createElement('p');
             badge.className = 'draft-badge';
-            badge.textContent = '草稿 · 只有你能看到，别人访问是 404';
+            badge.textContent = '草稿预览 · 只有你能看到，线上仍是旧版本';
+            document.body.insertBefore(badge, titleEl);
+        } else if (post.status === 'draft') {
+            const badge = document.createElement('p');
+            badge.className = 'draft-badge';
+            badge.textContent = '草稿 · 从未发布，别人访问是 404';
             document.body.insertBefore(badge, titleEl);
         }
 

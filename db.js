@@ -89,6 +89,20 @@ if (ensureColumn('posts', 'published_at', 'TEXT')) {
     console.log('迁移：posts 新增 published_at 列');
 }
 
+// 文章的"待发布草稿"（NULL 表示没有草稿）
+if (ensureColumn('posts', 'draft_title', 'TEXT')) {
+    console.log('迁移：posts 新增 draft_title 列');
+}
+if (ensureColumn('posts', 'draft_body', 'TEXT')) {
+    console.log('迁移：posts 新增 draft_body 列');
+}
+if (ensureColumn('posts', 'draft_category_id', 'INTEGER')) {
+    console.log('迁移：posts 新增 draft_category_id 列');
+}
+if (ensureColumn('posts', 'draft_tags', 'TEXT')) {
+    console.log('迁移：posts 新增 draft_tags 列');
+}
+
 if (ensureColumn('pages', 'draft_title', 'TEXT')) {
     console.log('迁移：pages 新增 draft_title 列');
 }
@@ -119,22 +133,27 @@ if(n===0){
  * @param {string} status 'published' | 'draft' | 'all'
  */
 function listPosts(status = 'published') {
-  if (status === 'all') {
-      return db.prepare(`
-          SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at, c.name AS category
-          FROM posts p
-          LEFT JOIN categories c ON c.id = p.category_id
-          ORDER BY p.id
-      `).all();
-  }
+    const rows = db.prepare(`
+        SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at,
+               p.draft_title, c.name AS category
+        FROM posts p
+        LEFT JOIN categories c ON c.id = p.category_id
+        ORDER BY p.id
+    `).all();
 
-  return db.prepare(`
-      SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at, c.name AS category
-      FROM posts p
-      LEFT JOIN categories c ON c.id = p.category_id
-      WHERE p.status = ?
-      ORDER BY p.id
-  `).all(status);
+    return rows
+        .filter((row) => status === 'all' || row.status === status)
+        .map((row) => ({
+            id: row.id,
+            title: row.title,
+            body: row.body,
+            category_id: row.category_id,
+            category: row.category,
+            status: row.status,
+            published_at: row.published_at,
+            has_draft: row.draft_title !== null,
+            draft_title: row.draft_title,
+        }));
 }
 
 function createPost(title,body,categoryId,status='published'){
@@ -152,18 +171,46 @@ function createPost(title,body,categoryId,status='published'){
     return Number(info.lastInsertRowid);
 }
 
-function updatePost(id,title,body,categoryId,status='published'){
-    const current = db.prepare('SELECT status, published_at FROM posts WHERE id = ?').get(id);
+/**
+ * 保存为草稿
+ * - 已发布过的文章：草稿另存，线上内容不动
+ * - 从没发布过的文章：直接改自己
+ */
+function savePostDraft(id, title, body, categoryId, tags) {
+    const row = getPostRow(id);
+    if (!row) return false;
 
-    // 第一次发布时记下时间；之后一直沿用；改回草稿则清空
-    const publishedAt = status === 'published'
-        ? (current?.published_at || new Date().toISOString())
-        : null;
+    if (row.status === 'published') {
+        db.prepare(`
+            UPDATE posts
+            SET draft_title = ?, draft_body = ?, draft_category_id = ?, draft_tags = ?
+            WHERE id = ?
+        `).run(title, body, categoryId ?? null, JSON.stringify(tags || []), id);
+    } else {
+        db.prepare('UPDATE posts SET title = ?, body = ?, category_id = ? WHERE id = ?')
+            .run(title, body, categoryId ?? null, id);
+        setPostTags(id, tags || []);
+    }
+
+    return true;
+}
+
+/** 发布：草稿内容变成正式内容 */
+function publishPost(id, title, body, categoryId, tags) {
+    const row = getPostRow(id);
+    if (!row) return false;
+
+    const publishedAt = row.published_at || new Date().toISOString();
 
     db.prepare(`
-        UPDATE posts SET title = ?, body = ?, category_id = ?, status = ?, published_at = ?
+        UPDATE posts
+        SET title = ?, body = ?, category_id = ?, status = 'published', published_at = ?,
+            draft_title = NULL, draft_body = NULL, draft_category_id = NULL, draft_tags = NULL
         WHERE id = ?
-    `).run(title, body, categoryId ?? null, status, publishedAt, id);
+    `).run(title, body, categoryId ?? null, publishedAt, id);
+
+    setPostTags(id, tags || []);
+    return true;
 }
 
 function deletePost(id){
@@ -175,13 +222,70 @@ function deletePost(id){
     db.prepare(`DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM post_tags)`).run();
 }
 
+function getPostRow(id) {
+    return db.prepare('SELECT * FROM posts WHERE id = ?').get(id);
+}
+
+/** 线上版本（对外） */
 function getPostById(id){
-    return db.prepare(`
-        SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at, c.name AS category
+    const row = db.prepare(`
+        SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at,
+               p.draft_title, c.name AS category
         FROM posts p
         LEFT JOIN categories c ON c.id = p.category_id
         WHERE p.id = ?
     `).get(id);
+
+    if (!row) return null;
+
+    return {
+        id: row.id,
+        title: row.title,
+        body: row.body,
+        category_id: row.category_id,
+        category: row.category,
+        status: row.status,
+        published_at: row.published_at,
+        has_draft: row.draft_title !== null,
+    };
+}
+
+/** 预览：有草稿给草稿，否则给线上内容（需登录调用） */
+function getPostPreview(id) {
+    const row = getPostRow(id);
+    if (!row) return null;
+
+    const hasDraft = row.draft_title !== null;
+
+    const categoryId = hasDraft ? row.draft_category_id : row.category_id;
+    const category = categoryId
+        ? db.prepare('SELECT name FROM categories WHERE id = ?').get(categoryId)
+        : null;
+
+    /** @type {string[]} */
+    let tags;
+    if (hasDraft) {
+        try {
+            tags = JSON.parse(String(row.draft_tags || '[]'));
+        } catch (err) {
+            tags = [];
+        }
+    } else {
+        tags = /** @type {string[]} */ (getTagsByPost(id).map((t) => String(t.name)));
+    }
+
+    return {
+        id: row.id,
+        title: hasDraft ? row.draft_title : row.title,
+        body: hasDraft ? row.draft_body : row.body,
+        category_id: categoryId,
+        category: category ? category.name : null,
+        status: row.status,
+        published_at: row.published_at,
+        has_draft: hasDraft,
+        preview: hasDraft,
+        tags,
+    };
 }
 
 // ---------------- 分类 ----------------
@@ -414,7 +518,8 @@ function getUserById(id){
 }
 
 module.exports = {
-    listPosts, createPost, getPostById, updatePost, deletePost,
+    listPosts, createPost, getPostById, getPostRow, getPostPreview,
+    savePostDraft, publishPost, deletePost,
     listCategories, getCategoryById, createCategory, deleteCategory,
     listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
     listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,

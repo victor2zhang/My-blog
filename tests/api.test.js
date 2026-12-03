@@ -645,6 +645,53 @@ test('从未发布的页面对外 404', async () => {
     assert.strictEqual(res.status, 404);
 });
 
+test('已发布文章保存草稿：线上仍是旧内容', async () => {
+    const created = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=文章第一版&body=旧正文&action=publish',
+    });
+    const { id } = await created.json();
+
+    const saved = await fetch(base + '/api/posts/' + id, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=文章第二版&body=新正文&action=draft',
+    });
+    assert.strictEqual(saved.status, 200);
+
+    // 游客看到的还是第一版
+    const live = await (await fetch(base + '/api/posts/' + id)).json();
+    assert.strictEqual(live.title, '文章第一版');
+    assert.strictEqual(live.has_draft, true);
+
+    // 登录者预览能看到第二版
+    const preview = await (await fetch(base + '/api/posts/' + id + '?preview=1', { headers: { cookie } })).json();
+    assert.strictEqual(preview.title, '文章第二版');
+    assert.strictEqual(preview.body, '新正文');
+    assert.strictEqual(preview.preview, true);
+
+    // 未登录不能预览
+    const anon = await fetch(base + '/api/posts/' + id + '?preview=1');
+    assert.strictEqual(anon.status, 401);
+});
+
+test('发布文章草稿后线上更新', async () => {
+    const all = await (await fetch(base + '/api/posts?status=all', { headers: { cookie } })).json();
+    const post = all.find((p) => p.title === '文章第一版');
+
+    const res = await fetch(base + '/api/posts/' + post.id, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=文章第二版&body=新正文&action=publish',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const live = await (await fetch(base + '/api/posts/' + post.id)).json();
+    assert.strictEqual(live.title, '文章第二版');
+    assert.strictEqual(live.has_draft, false);
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

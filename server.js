@@ -1,7 +1,9 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { listPosts, createPost, getPostById, findUserByUserName, getUserById, updatePost, deletePost,
+const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
+        savePostDraft, publishPost, deletePost,
+        findUserByUserName, getUserById,
         listCategories, createCategory,
         listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
         listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
@@ -34,6 +36,15 @@ function getCookie(req,name){
 // 标签分隔符：英文逗号、中文逗号、顿号、各种空白（空格 / 制表符 / 换行）
 function parseTags(raw){
     return (raw || '').split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean);
+}
+
+// action=draft → 保存草稿；action=publish → 发布
+// 兼容旧字段 status=draft
+function wantedAction(form){
+    const action = form.get('action');
+    if (action === 'draft') return 'draft';
+    if (action === 'publish') return 'publish';
+    return form.get('status') === 'draft' ? 'draft' : 'publish';
 }
 
 //序列化json并发送给浏览器的函数
@@ -184,10 +195,17 @@ const server = http.createServer((req, res) =>{
                 return;
             }
 
-            updatePost(id,title,content, form.get('category') ? Number(form.get('category')) : null,
-                       form.get('status') === 'draft' ? 'draft' : 'published');
-            setPostTags(id, parseTags(form.get('tags')));
-            json(res,200,{ok:true});
+            const action = wantedAction(form);
+            const categoryId = form.get('category') ? Number(form.get('category')) : null;
+            const tags = parseTags(form.get('tags'));
+
+            if (action === 'draft') {
+                savePostDraft(id, title, content, categoryId, tags);
+            } else {
+                publishPost(id, title, content, categoryId, tags);
+            }
+
+            json(res,200,{ok:true, action});
 
         });
         
@@ -223,25 +241,37 @@ const server = http.createServer((req, res) =>{
             }
 
             const categoryId = form.get('category') ? Number(form.get('category')) : null;
-            const status = form.get('status') === 'draft' ? 'draft' : 'published';
+            const action = wantedAction(form);
 
-            const id = createPost(title, content, categoryId, status);
+            const id = createPost(title, content, categoryId, action === 'draft' ? 'draft' : 'published');
             setPostTags(id, parseTags(form.get('tags')));
-            json(res, 201, { id, status });
+            json(res, 201, { id, status: action === 'draft' ? 'draft' : 'published' });
         });
         return;
     }
 
     if(req.method === 'GET' && pathname.startsWith('/api/posts/')){
         const id = Number(pathname.split('/')[3]);
+        const preview = new URLSearchParams(req.url.split('?')[1] || '').get('preview') === '1';
+
+        // ?preview=1：登录者看"待发布草稿"（没有草稿就是线上内容）
+        if (preview) {
+            if (!user) return json(res,401,{error:'请先登录'});
+
+            const data = getPostPreview(id);
+            if (!data) return json(res,404,{error:'文章不存在！'});
+
+            return json(res,200,data);
+        }
+
         const post = getPostById(id);
         if(!post) return json(res,404,{error:'文章不存在！'});
 
-        // 草稿只有登录的人能看
+        // 从未发布过的文章，游客看不到
         if(post.status !== 'published' && !user) return json(res,404,{error:'文章不存在！'});
 
-        // 附上标签名数组（getPostById 的返回类型是数据库行，这里补一个字段）
-        return json(res,200, /** @type {any} */ ({ ...post, tags: getTagsByPost(id).map((t) => t.name) }));
+        const tags = getTagsByPost(id).map((t) => t.name);
+        return json(res,200, /** @type {any} */ ({ ...post, tags }));
     }
 
     // ---------------- 分类 ----------------
