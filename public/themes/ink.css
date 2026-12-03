@@ -1,0 +1,25 @@
+/* ==========================================================================
+   主题：ink（极简文字）
+   只覆盖设计令牌，不碰结构。换主题 = 换这个文件。
+   ========================================================================== */
+
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --text: #111111;
+  --text-soft: #2b2b2b;
+  --muted: #8a8a8a;
+  --border: #ececec;
+  --border-strong: #dcdcdc;
+  --accent: #111111;
+  --accent-soft: #f4f4f4;
+
+  --font-serif: Georgia, "Songti SC", "Noto Serif SC", serif;
+
+  --size-base: 18px;
+  --size-list: 1.32rem;
+  --line-base: 1.9;
+  --line-read: 2;
+
+  --content-width: 680px;
+}

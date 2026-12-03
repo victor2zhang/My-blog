@@ -1456,3 +1456,77 @@ npm run check  # 类型检查
 ### 笔记
 
 （在这里写你自己的理解或疑问）
+
+
+---
+
+# 设计系统：主题与布局钩子
+
+## 三层结构
+
+| 层 | 位置 | 作用 |
+|---|---|---|
+| **令牌层** | `style.css` 的 `:root` | 颜色、字体、字号、行高、间距、正文宽度 |
+| **布局层** | `<html data-layout="...">` | `minimal` / `magazine` / `card` |
+| **主题层** | `public/themes/*.css` | 只覆盖令牌，不碰结构 |
+
+## 预览（不写数据库）
+
+```
+/?layout=magazine
+/?layout=card
+/?theme=ink
+/?theme=warm&layout=magazine
+```
+
+**URL 参数优先于设置**，试好了再去设置页保存。
+
+## 加一套主题
+
+往 `public/themes/` 丢一个 `.css`，重启服务即可（启动时扫描目录）。
+
+```css
+:root {
+  --bg: #ffffff;
+  --text: #111111;
+  --font-serif: Georgia, serif;
+  --content-width: 680px;
+}
+```
+
+## 列表结构
+
+每条列表**同时输出**缩略图、标题、日期、摘要：
+
+```html
+<li class="post-item">
+  <a class="post-thumb"><img src="..."></a>
+  <div class="post-body-wrap">
+    <a class="post-link">标题</a>
+    <p class="post-meta">日期 分类</p>
+    <p class="post-excerpt">摘要</p>
+  </div>
+</li>
+```
+
+**显不显示交给 CSS**：
+
+```css
+.post-thumb, .post-excerpt { display: none; }                    /* minimal */
+html[data-layout="magazine"] .post-thumb { display: block; }     /* magazine */
+```
+
+这样以后加新布局**不用改渲染代码**。
+
+## 缩略图从哪来
+
+自动取正文里第一张图片：
+
+```js
+function extractThumbnail(body) {
+    const match = /!\[[^\]]*\]\(([^)\s]+)\)/.exec(String(body || ''));
+    return match ? match[1] : '';
+}
+```
+
+**没有图就不显示缩略图**（`:has()` 让 magazine 布局自动退回单列）。

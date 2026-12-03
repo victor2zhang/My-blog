@@ -14,12 +14,36 @@
   --accent: #2f5fd0;
   --accent-soft: #eef2fc;
   --danger: #b42318;
+
   --radius: 12px;
   --radius-sm: 8px;
+
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", "Songti SC",
     "Noto Serif SC", Georgia, serif;
+
+  /* 字号阶梯 */
+  --size-base: 16.5px;
+  --size-h1: 2.1rem;
+  --size-h2: 1.55rem;
+  --size-list: 1.28rem;
+  --size-small: 0.82rem;
+
+  /* 行高 */
+  --line-base: 1.8;
+  --line-read: 1.95;
+
+  /* 间距节奏 */
+  --space-1: 6px;
+  --space-2: 12px;
+  --space-3: 22px;
+  --space-4: 36px;
+  --space-5: 56px;
+
+  /* 正文宽度 */
+  --content-width: 760px;
+  --wide-width: 900px;
 }
 
 /* 深色主题：由 <html data-theme="dark"> 切换（theme.js 负责设置） */
@@ -61,13 +85,13 @@ body {
 }
 
 .wrap {
-  max-width: 760px;
+  max-width: var(--content-width);
   margin: 0 auto;
-  padding: 56px 24px 96px;
+  padding: var(--space-5) 24px 96px;
 }
 
 .wrap.wide {
-  max-width: 900px;
+  max-width: var(--wide-width);
 }
 
 .wrap.narrow {
@@ -113,20 +137,36 @@ body {
   padding: 0;
 }
 
-#post-list li {
-  padding: 22px 0;
+.post-item {
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--border);
 }
 
-#post-list li:last-child {
+.post-item:last-child {
   border-bottom: 0;
+}
+
+/* 默认（minimal）：只有标题和日期，图与摘要藏起来 */
+.post-thumb,
+.post-excerpt {
+  display: none;
+}
+
+.post-thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
 }
 
 .post-link {
   display: inline-block;
   color: var(--text);
   font-family: var(--font-serif);
-  font-size: 1.28rem;
+  font-size: var(--size-list);
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.01em;
@@ -145,7 +185,7 @@ body {
   gap: 10px;
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--size-small);
   letter-spacing: 0.01em;
 }
 
@@ -153,9 +193,64 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.post-excerpt {
+  margin: 10px 0 0;
+  color: var(--text-soft);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  opacity: 0.85;
+}
+
 #post-list .empty {
   padding: 32px 0;
   color: var(--muted);
+}
+
+/* ---------------- 布局：magazine（左图右文） ---------------- */
+
+html[data-layout="magazine"] .post-thumb,
+html[data-layout="magazine"] .post-excerpt {
+  display: block;
+}
+
+html[data-layout="magazine"] .post-item:has(.post-thumb) {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* ---------------- 布局：card（网格卡片） ---------------- */
+
+html[data-layout="card"] #post-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+html[data-layout="card"] .post-item {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+html[data-layout="card"] .post-thumb,
+html[data-layout="card"] .post-excerpt {
+  display: block;
+}
+
+html[data-layout="card"] .post-thumb img {
+  border: 0;
+  border-radius: 0;
+  aspect-ratio: 16 / 9;
+}
+
+html[data-layout="card"] .post-body-wrap {
+  padding: 14px 16px 18px;
 }
 
 /* --------------------------------- 文章页 -------------------------------- */

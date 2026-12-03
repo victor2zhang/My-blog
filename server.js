@@ -19,9 +19,43 @@ const port = 3002;
 
 const PUBLIC_DIR = path.join(__dirname,'public');
 const UPLOAD_DIR = path.join(PUBLIC_DIR, 'uploads');
+const THEMES_DIR = path.join(PUBLIC_DIR, 'themes');
 
-// 上传目录不存在就建一个（幂等）
+// 上传目录 / 主题目录不存在就建一个（幂等）
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+fs.mkdirSync(THEMES_DIR, { recursive: true });
+
+const LAYOUTS = ['minimal', 'magazine', 'card'];
+
+/** 启动时扫描主题目录：往里丢一个 .css 就多一套主题（重启生效） */
+function listThemes() {
+    try {
+        return fs.readdirSync(THEMES_DIR)
+            .filter((name) => name.endsWith('.css'))
+            .map((name) => name.slice(0, -4))
+            .sort();
+    } catch (err) {
+        return [];
+    }
+}
+
+const THEMES = listThemes();
+
+/**
+ * 当前页面用哪个布局、哪套主题
+ * URL 参数优先（?theme=ink&layout=magazine），方便预览；否则读设置
+ */
+function viewOptions(req) {
+    const query = new URLSearchParams(req.url.split('?')[1] || '');
+
+    const themeWanted = query.get('theme') || getSetting('site_theme', '');
+    const layoutWanted = query.get('layout') || getSetting('site_layout', 'minimal');
+
+    return {
+        layout: LAYOUTS.includes(layoutWanted) ? layoutWanted : 'minimal',
+        themeFile: THEMES.includes(themeWanted) ? themeWanted + '.css' : '',
+    };
+}
 
 const MIME={
     '.html':'text/html;charset=utf-8',
@@ -113,6 +147,7 @@ const server = http.createServer((req, res) =>{
             posts: listPosts('published'),
             user,
             siteUrl,
+            ...viewOptions(req),
         });
 
         res.writeHead(200, {
@@ -279,7 +314,7 @@ Sitemap: ${siteUrl}/sitemap.xml
             return;
         }
 
-        const html = renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl });
+        const html = renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, ...viewOptions(req) });
         res.writeHead(200, {
             'Content-Type': 'text/html; charset=utf-8',
             'Content-Length': Buffer.byteLength(html),
@@ -599,7 +634,7 @@ Sitemap: ${siteUrl}/sitemap.xml
         const published = getPublishedPage(maybeSlug);
 
         if (published) {
-            const html = renderPagePage({ siteTitle, page: published, siteUrl });
+            const html = renderPagePage({ siteTitle, page: published, siteUrl, ...viewOptions(req) });
             res.writeHead(200, {
                 'Content-Type': 'text/html; charset=utf-8',
                 'Content-Length': Buffer.byteLength(html),
@@ -617,6 +652,7 @@ Sitemap: ${siteUrl}/sitemap.xml
                     page: preview,
                     isPreview: Boolean(preview.preview),
                     siteUrl,
+                    ...viewOptions(req),
                 });
                 res.writeHead(200, {
                     'Content-Type': 'text/html; charset=utf-8',

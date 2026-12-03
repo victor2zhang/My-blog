@@ -27,6 +27,22 @@ function renderBody(text) {
     );
 }
 
+/** 从正文里找第一张图，当列表缩略图 */
+function extractThumbnail(body) {
+    const match = /!\[[^\]]*\]\(([^)\s]+)\)/.exec(String(body || ''));
+    return match ? match[1] : '';
+}
+
+/** 去掉图片语法和多余空白，截一段摘要 */
+function makeExcerpt(body, max = 90) {
+    const text = String(body || '')
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    return text.length > max ? text.slice(0, max) + '…' : text;
+}
+
 /** '2026-12-03 12:25:15' → '2026.12.03' */
 function formatDate(value) {
     const raw = String(value || '').trim();
@@ -37,10 +53,10 @@ function formatDate(value) {
 }
 
 /**
- * 页面外壳：标题、描述、canonical、Open Graph
- * @param {{ title: string, description: string, body: string, canonical?: string, type?: string }} options
+ * 页面外壳：标题、描述、canonical、Open Graph、布局与主题
+ * @param {{ title: string, description: string, body: string, canonical?: string, type?: string, layout?: string, themeFile?: string }} options
  */
-function htmlShell({ title, description, body, canonical, type }) {
+function htmlShell({ title, description, body, canonical, type, layout, themeFile }) {
     const meta = canonical
         ? `    <link rel="canonical" href="${escapeHtml(canonical)}">
     <meta property="og:title" content="${escapeHtml(title)}">
@@ -50,14 +66,19 @@ function htmlShell({ title, description, body, canonical, type }) {
 `
         : '';
 
+    const layoutAttr = layout ? ` data-layout="${escapeHtml(layout)}"` : '';
+    const themeLink = themeFile
+        ? `\n    <link rel="stylesheet" href="/themes/${escapeHtml(themeFile)}">`
+        : '';
+
     return `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN"${layoutAttr}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}">
-${meta}    <link rel="stylesheet" href="/style.css">
+${meta}    <link rel="stylesheet" href="/style.css">${themeLink}
     <script src="/theme.js"></script>
 </head>
 <body>
@@ -70,9 +91,9 @@ ${body}
 /* ------------------------------- 首页 ------------------------------- */
 
 /**
- * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string }} options
+ * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string, layout?: string, themeFile?: string }} options
  */
-function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl }) {
+function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layout, themeFile }) {
     const site = siteTitle || SITE_FALLBACK;
 
     // 访客看不到任何入口；只有登录后才出现管理条
@@ -94,9 +115,25 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl }) {
             ? '<span class="badge pending">有改动</span>'
             : '';
 
-        return `<li>
-                <a class="post-link" href="/p/${post.id}">${escapeHtml(post.title)}</a>
-                <p class="post-meta">${date ? `<time>${date}</time>` : ''}${category}${pending}</p>
+        const thumbnail = extractThumbnail(post.body);
+        const excerpt = makeExcerpt(post.body);
+
+        // 缩略图、摘要都输出，具体显不显示交给 CSS 的 data-layout 决定
+        const thumbHtml = thumbnail
+            ? `<a class="post-thumb" href="/p/${post.id}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(thumbnail)}" alt="" loading="lazy"></a>`
+            : '';
+
+        const excerptHtml = excerpt
+            ? `<p class="post-excerpt">${escapeHtml(excerpt)}</p>`
+            : '';
+
+        return `<li class="post-item">
+                ${thumbHtml}
+                <div class="post-body-wrap">
+                    <a class="post-link" href="/p/${post.id}">${escapeHtml(post.title)}</a>
+                    <p class="post-meta">${date ? `<time>${date}</time>` : ''}${category}${pending}</p>
+                    ${excerptHtml}
+                </div>
             </li>`;
     }).join('');
 
@@ -116,15 +153,17 @@ ${adminBar}<header class="site-header">
         body,
         canonical: siteUrl + '/',
         type: 'website',
+        layout,
+        themeFile,
     });
 }
 
 /* ----------------------------- 文章详情 ----------------------------- */
 
 /**
- * @param {{ siteTitle: string, post: any, tags: string[], user: any, isPreview?: boolean, siteUrl: string }} options
+ * @param {{ siteTitle: string, post: any, tags: string[], user: any, isPreview?: boolean, siteUrl: string, layout?: string, themeFile?: string }} options
  */
-function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl }) {
+function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layout, themeFile }) {
     const site = siteTitle || SITE_FALLBACK;
 
     let draftBadge = '';
@@ -166,15 +205,17 @@ ${actions}<main class="article">
         body,
         canonical: `${siteUrl}/p/${post.id}`,
         type: 'article',
+        layout,
+        themeFile,
     });
 }
 
 /* ----------------------------- 独立页面 ----------------------------- */
 
 /**
- * @param {{ siteTitle: string, page: any, isPreview?: boolean, siteUrl: string }} options
+ * @param {{ siteTitle: string, page: any, isPreview?: boolean, siteUrl: string, layout?: string, themeFile?: string }} options
  */
-function renderPagePage({ siteTitle, page, isPreview, siteUrl }) {
+function renderPagePage({ siteTitle, page, isPreview, siteUrl, layout, themeFile }) {
     const site = siteTitle || SITE_FALLBACK;
 
     let badge = '';
@@ -201,6 +242,8 @@ function renderPagePage({ siteTitle, page, isPreview, siteUrl }) {
         body,
         canonical: `${siteUrl}/${page.slug}`,
         type: 'article',
+        layout,
+        themeFile,
     });
 }
 
