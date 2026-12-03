@@ -120,7 +120,8 @@ const server = http.createServer((req, res) =>{
     const needLogin =
         pathname === '/new' ||
         pathname.startsWith('/edit/') ||
-        pathname === '/admin';
+        pathname === '/admin' ||
+        pathname.startsWith('/admin/');
 
     if(needLogin && !userId){
         res.writeHead(303, { Location: '/login' });
@@ -130,6 +131,10 @@ const server = http.createServer((req, res) =>{
 
     if(req.method === 'GET' && pathname ==='/admin'){
         return serverStatic(res, '/admin.html');
+    }
+
+    if(req.method === 'GET' && pathname ==='/admin/tags'){
+        return serverStatic(res, '/tags.html');
     }
 
     if(req.method ==='GET' && pathname ==='/new'){

@@ -552,6 +552,21 @@ test('后台接口能一次拿到全部文章（含草稿）', async () => {
     );
 });
 
+test('未登录访问 /admin/tags 跳转登录页', async () => {
+    const res = await fetch(base + '/admin/tags', { redirect: 'manual' });
+    assert.strictEqual(res.status, 303);
+    assert.strictEqual(res.headers.get('location'), '/login');
+});
+
+test('登录后 /admin/tags 返回标签管理页', async () => {
+    const res = await fetch(base + '/admin/tags', { headers: { cookie }, redirect: 'manual' });
+    assert.strictEqual(res.status, 200);
+
+    const html = await res.text();
+    assert.ok(html.includes('tag-rows'));
+    assert.ok(html.includes('/tags.js'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

@@ -465,6 +465,45 @@ button[type="submit"]:active {
   }
 }
 
+.admin-create {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.admin-create input {
+  flex: 0 1 260px;
+  margin-top: 0;
+}
+
+.rename-input {
+  display: inline-block;
+  width: auto;
+  min-width: 180px;
+  margin: 0 8px 0 0;
+  padding: 6px 10px;
+  font-size: 0.95rem;
+}
+
+.name-cell .rename-save,
+.name-cell .rename-cancel {
+  margin-right: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.name-cell .rename-save {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
 .link-danger {
   padding: 0;
   border: 0;
