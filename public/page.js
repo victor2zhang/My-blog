@@ -15,6 +15,14 @@
         document.title = page.title;
         titleEl.textContent = page.title;
         bodyEl.textContent = page.body;
+
+        // 草稿只有登录的人能看到，但要明确标出来，否则会以为已经对外发布了
+        if (page.status === 'draft') {
+            const badge = document.createElement('p');
+            badge.className = 'draft-badge';
+            badge.textContent = '草稿 · 只有你能看到，别人访问是 404';
+            document.body.insertBefore(badge, titleEl);
+        }
     }
 
     init().catch((err) => {

@@ -20,7 +20,7 @@
         if (post.status === 'draft') {
             const badge = document.createElement('p');
             badge.className = 'draft-badge';
-            badge.textContent = '草稿 · 只有你能看到';
+            badge.textContent = '草稿 · 只有你能看到，别人访问是 404';
             document.body.insertBefore(badge, titleEl);
         }
 
