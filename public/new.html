@@ -39,11 +39,23 @@
                 <ul class="tag-suggest" hidden></ul>
                 <input type="hidden" name="tags">
             </div>
-            <p>
-                <label>正文<br>
-                    <textarea name="body" rows="14" placeholder="写点什么……" required></textarea>
-                </label>
-            </p>
+            <div class="field">
+                <label class="field-label" for="body-input">正文（支持 Markdown）</label>
+                <div class="editor-toolbar">
+                    <button type="button" data-md="bold" title="粗体"><b>B</b></button>
+                    <button type="button" data-md="italic" title="斜体"><i>I</i></button>
+                    <button type="button" data-md="h2" title="小标题">H</button>
+                    <button type="button" data-md="code" title="行内代码">&lt;/&gt;</button>
+                    <button type="button" data-md="quote" title="引用">❝</button>
+                    <button type="button" data-md="ul" title="无序列表">•</button>
+                    <button type="button" data-md="ol" title="有序列表">1.</button>
+                    <button type="button" data-md="link" title="超链接">🔗</button>
+                    <button type="button" data-md="image" title="插入图片">🖼</button>
+                    <button type="button" data-md="preview" class="preview-btn" title="预览渲染效果">预览</button>
+                </div>
+                <textarea name="body" id="body-input" rows="16" placeholder="用 Markdown 写正文，例如：&#10;&#10;## 小标题&#10;&#10;这是 **粗体** 和 [超链接](https://example.com)。&#10;" required></textarea>
+                <div id="editor-preview" class="editor-preview" hidden></div>
+            </div>
             <div class="form-actions">
                 <button type="submit" name="action" value="draft" class="button-secondary">保存草稿</button>
                 <button type="submit" name="action" value="publish">保存并发布</button>
@@ -52,6 +64,7 @@
     </div>
 
     <script src="/tag-input.js"></script>
+    <script src="/editor.js"></script>
     <script src="/new.js"></script>
 </body>
 </html>

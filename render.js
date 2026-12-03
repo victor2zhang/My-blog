@@ -6,25 +6,13 @@
  * - 后台只有自己用，SPA 的交互体验更好，没必要 SSR
  */
 
+const { renderMarkdown, toPlainText, escapeHtml } = require('./markdown.js');
+
 const SITE_FALLBACK = '我的博客';
 
-/** 转义，任何变量进 HTML 之前都要过这一道 */
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, (ch) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-    }[ch]));
-}
-
-/**
- * 正文：先整体转义，再把 ![alt](url) 换成 img。
- * 先转义再替换，所以 src/alt 里的引号已经被处理过，不会逃逸出属性。
- */
+/** 正文：按 Markdown 渲染（内部先转义再套标记） */
 function renderBody(text) {
-    const escaped = escapeHtml(text || '');
-    return escaped.replace(
-        /!\[([^\]]*)\]\(([^)\s]+)\)/g,
-        (match, alt, src) => `<img class="post-image" src="${src}" alt="${alt}" loading="lazy">`
-    );
+    return renderMarkdown(text);
 }
 
 /** 从正文里找第一张图，当列表缩略图 */
@@ -33,14 +21,9 @@ function extractThumbnail(body) {
     return match ? match[1] : '';
 }
 
-/** 去掉图片语法和多余空白，截一段摘要 */
+/** 去掉 Markdown 标记，截一段纯文本摘要 */
 function makeExcerpt(body, max = 90) {
-    const text = String(body || '')
-        .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-
-    return text.length > max ? text.slice(0, max) + '…' : text;
+    return toPlainText(body, max);
 }
 
 /** '2026-12-03 12:25:15' → '2026.12.03' */
@@ -186,7 +169,7 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
         ? `<p id="post-tags">${tags.map((t) => '#' + escapeHtml(t)).join('  ')}</p>`
         : '';
 
-    const summary = String(post.body || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').slice(0, 120);
+    const summary = toPlainText(post.body, 120);
 
     const body = `<div class="wrap">
 ${actions}<main class="article">
@@ -225,7 +208,7 @@ function renderPagePage({ siteTitle, page, isPreview, siteUrl, layout, themeFile
         badge = '<p class="draft-badge">草稿 · 从未发布，别人访问是 404</p>';
     }
 
-    const summary = String(page.body || '').slice(0, 120);
+    const summary = toPlainText(page.body, 120);
 
     const body = `<div class="wrap">
 <main class="article">

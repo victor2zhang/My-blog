@@ -838,6 +838,75 @@ test('robots.txt 屏蔽后台并指向 sitemap', async () => {
     assert.ok(text.includes('Sitemap:'));
 });
 
+/* ------------------------------- Markdown ------------------------------- */
+
+const { renderMarkdown } = require('../markdown.js');
+
+test('Markdown：粗体、斜体、链接、图片', async () => {
+    const html = renderMarkdown('**粗** *斜* [链](https://a.com) ![图](/u/x.png)');
+
+    assert.ok(html.includes('<strong>粗</strong>'));
+    assert.ok(html.includes('<em>斜</em>'));
+    assert.ok(html.includes('<a href="https://a.com"'));
+    assert.ok(html.includes('<img class="post-image" src="/u/x.png"'));
+});
+
+test('Markdown：HTML 被转义，脚本不会执行', async () => {
+    const html = renderMarkdown('<script>alert(1)</script>');
+
+    assert.ok(!html.includes('<script>'), '不能出现真的 script 标签');
+    assert.ok(html.includes('&lt;script&gt;'), '应该被转义成实体');
+});
+
+test('Markdown：危险链接被拦截', async () => {
+    const html = renderMarkdown('[点我](javascript:alert(1))');
+
+    assert.ok(!html.includes('javascript:'), '不能留下 javascript: 协议');
+    assert.ok(html.includes('href="#"'), '应该换成安全的占位');
+});
+
+test('Markdown：标题、列表、代码块', async () => {
+    const html = renderMarkdown('## 标题\n\n- 一\n- 二\n\n```js\nconst a = 1;\n```');
+
+    assert.ok(html.includes('<h2>标题</h2>'));
+    assert.ok(html.includes('<ul><li>一</li><li>二</li></ul>'));
+    assert.ok(html.includes('<pre class="code-block">'));
+    assert.ok(html.includes('const a = 1;'));
+});
+
+test('预览接口需要登录', async () => {
+    const res = await fetch(base + '/api/preview', {
+        method: 'POST',
+        body: 'body=**x**',
+    });
+    assert.strictEqual(res.status, 401);
+});
+
+test('预览接口返回渲染结果', async () => {
+    const res = await fetch(base + '/api/preview', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ body: '**粗体**' }),
+    });
+    assert.strictEqual(res.status, 200);
+
+    const data = await res.json();
+    assert.ok(data.html.includes('<strong>粗体</strong>'));
+});
+
+test('文章详情页会把 Markdown 渲染成 HTML', async () => {
+    const created = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=Markdown 测试&body=' + encodeURIComponent('## 小标题\n\n这是 **加粗** 的文字。') + '&action=publish',
+    });
+    const { id } = await created.json();
+
+    const html = await (await fetch(base + '/p/' + id)).text();
+    assert.ok(html.includes('<h2>小标题</h2>'));
+    assert.ok(html.includes('<strong>加粗</strong>'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

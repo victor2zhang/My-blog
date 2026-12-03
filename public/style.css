@@ -280,13 +280,306 @@ html[data-layout="card"] .post-body-wrap {
 }
 
 #post-body,
-#page-body {
+#page-body,
+.editor-preview {
   margin-top: 32px;
   font-size: 1.02rem;
-  line-height: 1.95;
-  white-space: pre-wrap;
+  line-height: var(--line-read);
   overflow-wrap: break-word;
   color: var(--text-soft);
+}
+
+/* ------------------------- Markdown 渲染出来的内容 ------------------------- */
+
+#post-body h1,
+#post-body h2,
+#post-body h3,
+#post-body h4,
+#page-body h1,
+#page-body h2,
+#page-body h3,
+#page-body h4,
+.editor-preview h1,
+.editor-preview h2,
+.editor-preview h3,
+.editor-preview h4 {
+  margin: 36px 0 14px;
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+#post-body h2,
+#page-body h2,
+.editor-preview h2 {
+  font-size: var(--size-h2);
+}
+
+#post-body h3,
+#page-body h3,
+.editor-preview h3 {
+  font-size: 1.25rem;
+}
+
+#post-body p,
+#page-body p,
+.editor-preview p {
+  margin: 0 0 18px;
+}
+
+#post-body strong,
+#page-body strong,
+.editor-preview strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+#post-body a,
+#page-body a,
+.editor-preview a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+#post-body ul,
+#post-body ol,
+#page-body ul,
+#page-body ol,
+.editor-preview ul,
+.editor-preview ol {
+  margin: 0 0 18px;
+  padding-left: 24px;
+}
+
+#post-body li,
+#page-body li,
+.editor-preview li {
+  margin: 6px 0;
+}
+
+#post-body blockquote,
+#page-body blockquote,
+.editor-preview blockquote {
+  margin: 22px 0;
+  padding: 2px 0 2px 18px;
+  border-left: 3px solid var(--border-strong);
+  color: var(--muted);
+}
+
+#post-body blockquote p:last-child,
+#page-body blockquote p:last-child,
+.editor-preview blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+#post-body code,
+#page-body code,
+.editor-preview code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+#post-body pre.code-block,
+#page-body pre.code-block,
+.editor-preview pre.code-block {
+  margin: 22px 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  line-height: 1.6;
+}
+
+#post-body pre.code-block code,
+#page-body pre.code-block code,
+.editor-preview pre.code-block code {
+  padding: 0;
+  background: none;
+  color: var(--text-soft);
+  font-size: 0.88rem;
+}
+
+#post-body hr,
+#page-body hr,
+.editor-preview hr {
+  margin: 32px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* ------------------------------ Markdown 编辑器 ------------------------------ */
+
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--surface);
+}
+
+.editor-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.editor-toolbar button:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.editor-toolbar .preview-btn {
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+}
+
+.field textarea#body-input {
+  margin-top: 0;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.94rem;
+  line-height: 1.75;
+}
+
+.editor-preview {
+  margin-top: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  min-height: 300px;
+}
+
+/* -------------------------------- 图片选择弹窗 ------------------------------- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  max-height: 80vh;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+
+.modal-close {
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  color: var(--text);
+}
+
+.modal-body {
+  overflow-y: auto;
+  padding: 16px 18px;
+}
+
+.modal-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.modal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.modal-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.modal-thumb:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.modal-thumb img {
+  display: block;
+  width: 100%;
+  height: 80px;
+  object-fit: cover;
+}
+
+.modal-thumb span {
+  padding: 0 8px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modal-foot {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
 }
 
 #post-tags {

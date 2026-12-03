@@ -13,6 +13,7 @@ const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         listMedia, getMediaById, createMedia, deleteMedia,
         getSetting } = require('./db.js');
 const { renderPostPage, renderPagePage, renderNotFound, renderHomePage, escapeHtml } = require('./render.js');
+const { renderMarkdown } = require('./markdown.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
@@ -430,6 +431,20 @@ Sitemap: ${siteUrl}/sitemap.xml
 
         const tags = getTagsByPost(id).map((t) => t.name);
         return json(res,200, /** @type {any} */ ({ ...post, tags }));
+    }
+
+    // 编辑器预览：把 Markdown 渲染成 HTML（只给登录者）
+    if (req.method === 'POST' && pathname === '/api/preview') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const form = new URLSearchParams(raw);
+            json(res, 200, { html: renderMarkdown(form.get('body') || '') });
+        });
+        return;
     }
 
     // ---------------- 分类 ----------------
