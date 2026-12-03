@@ -369,6 +369,116 @@ button[type="submit"]:active {
   color: var(--accent);
 }
 
+/* ------------------------------- 后台管理 ------------------------------- */
+
+.admin-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+
+.admin-nav .divider {
+  color: var(--border);
+}
+
+.admin-nav .spacer-right {
+  margin-left: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.admin-table th {
+  padding: 10px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+
+.admin-table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.admin-table td a {
+  color: var(--text);
+}
+
+.admin-table td a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.admin-table .actions {
+  white-space: nowrap;
+}
+
+.admin-table .actions > * {
+  margin-right: 14px;
+  font-size: 0.9rem;
+}
+
+.admin-table .empty {
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.badge.published {
+  background: #e6f4ea;
+  color: #1a7f37;
+}
+
+.badge.draft {
+  background: #fff4d6;
+  color: #8a5b00;
+}
+
+@media (prefers-color-scheme: dark) {
+  .badge.published {
+    background: #14301c;
+    color: #6fdc8c;
+  }
+
+  .badge.draft {
+    background: #3a2f10;
+    color: #ffcf70;
+  }
+}
+
+.link-danger {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-danger:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ------------------------------- 提示信息 ------------------------------- */
 
 #error {

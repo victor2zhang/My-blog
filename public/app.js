@@ -6,6 +6,7 @@
     function renderNav(user){
         if(user){
             nav.innerHTML=`<span>你好，${escapeHtml(user.username)}</span>
+                <a href="/admin">管理</a>
                 <a href="/new">写文章</a>
                 <button id="logout">退出</button>`;
             document.getElementById('logout').addEventListener('click',async()=>{

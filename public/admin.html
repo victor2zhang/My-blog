@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文章管理</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <nav class="admin-nav">
+        <a href="/">← 回到网站</a>
+        <span class="divider">/</span>
+        <strong>文章管理</strong>
+        <a href="/new" class="spacer-right">+ 写新文章</a>
+    </nav>
+
+    <p id="error" hidden></p>
+
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>状态</th>
+                <th>标题</th>
+                <th>分类</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody id="post-rows"></tbody>
+    </table>
+
+    <script src="/admin.js"></script>
+</body>
+</html>

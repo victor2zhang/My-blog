@@ -519,6 +519,39 @@ test('可以修改和删除页面', async () => {
     assert.strictEqual(gone.status, 404);
 });
 
+/* -------------------------------- 后台 -------------------------------- */
+
+test('未登录访问 /admin 跳转登录页', async () => {
+    const res = await fetch(base + '/admin', { redirect: 'manual' });
+    assert.strictEqual(res.status, 303);
+    assert.strictEqual(res.headers.get('location'), '/login');
+});
+
+test('登录后 /admin 返回管理页外壳', async () => {
+    const res = await fetch(base + '/admin', { headers: { cookie }, redirect: 'manual' });
+    assert.strictEqual(res.status, 200);
+
+    const html = await res.text();
+    assert.ok(html.includes('post-rows'), '应该有表格容器');
+    assert.ok(html.includes('/admin.js'));
+});
+
+test('后台接口能一次拿到全部文章（含草稿）', async () => {
+    // 先造一篇草稿（前面的用例可能已经把草稿发布掉了）
+    const created = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=后台列表用的草稿&body=正文&status=draft',
+    });
+    const { id } = await created.json();
+
+    const all = await (await fetch(base + '/api/posts?status=all', { headers: { cookie } })).json();
+    assert.ok(
+        all.some((p) => p.id === id && p.status === 'draft'),
+        '草稿应该出现在全部列表里'
+    );
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 
