@@ -51,13 +51,24 @@ test('样式表返回 text/css', async () => {
     assert.match(res.headers.get('content-type'), /text\/css/);
 });
 
-test('文章详情是空壳（内容由前端填）', async () => {
-    const res = await fetch(base + '/p/1');
+test('文章详情由服务端渲染出完整内容', async () => {
+    const list = await (await fetch(base + '/api/posts')).json();
+    const target = list[0];
+
+    const res = await fetch(base + '/p/' + target.id);
     assert.strictEqual(res.status, 200);
 
     const html = await res.text();
-    assert.ok(html.includes('id="post-title"'));
-    assert.ok(html.includes('/post.js'));
+    assert.ok(html.includes(target.title), 'HTML 里应该直接有标题（SEO 需要）');
+    assert.ok(!html.includes('/post.js'), '不再需要前端脚本填内容');
+});
+
+test('不存在的文章返回真实的 404', async () => {
+    const res = await fetch(base + '/p/999999');
+    assert.strictEqual(res.status, 404);
+
+    const html = await res.text();
+    assert.ok(html.includes('404'));
 });
 
 test('未知路径返回 404', async () => {

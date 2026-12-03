@@ -10,7 +10,9 @@ const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
         createPage, savePageDraft, publishPage, deletePage,
         getAllSettings, setSetting,
-        listMedia, getMediaById, createMedia, deleteMedia } = require('./db.js');
+        listMedia, getMediaById, createMedia, deleteMedia,
+        getSetting } = require('./db.js');
+const { renderPostPage, renderNotFound } = require('./render.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
@@ -175,8 +177,50 @@ const server = http.createServer((req, res) =>{
         return serverStatic(res,'/edit.html');
     }
 
+    // 文章详情：服务端直接渲染完整 HTML（SEO 需要真实内容）
     if(req.method === 'GET' && pathname.startsWith('/p/')){
-        return serverStatic(res,'/post.html');
+        const id = Number(pathname.split('/')[2]);
+        const preview = new URLSearchParams(req.url.split('?')[1] || '').get('preview') === '1';
+        const siteTitle = getSetting('site_title', '我的博客');
+
+        /** @type {any} */
+        let post = null;
+        /** @type {string[]} */
+        let tags = [];
+        let isPreview = false;
+
+        if (preview && user) {
+            const data = getPostPreview(id);
+            if (data) {
+                post = data;
+                tags = data.tags || [];
+                isPreview = true;
+            }
+        }
+
+        if (!post) {
+            post = getPostById(id);
+            if (post) tags = getTagsByPost(id).map((t) => String(t.name));
+        }
+
+        // 不存在，或者草稿但没登录 → 真实的 404
+        if (!post || (post.status !== 'published' && !user)) {
+            const html = renderNotFound(siteTitle);
+            res.writeHead(404, {
+                'Content-Type': 'text/html; charset=utf-8',
+                'Content-Length': Buffer.byteLength(html),
+            });
+            res.end(html);
+            return;
+        }
+
+        const html = renderPostPage({ siteTitle, post, tags, user, isPreview });
+        res.writeHead(200, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Length': Buffer.byteLength(html),
+        });
+        res.end(html);
+        return;
     }
 
     

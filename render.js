@@ -1,0 +1,93 @@
+/**
+ * 服务端渲染：公开页面直接生成完整 HTML。
+ *
+ * 为什么只给公开页面做 SSR：
+ * - 搜索引擎和分享卡片需要真实的 HTML（CSR 的空壳抓不到内容）
+ * - 后台只有自己用，SPA 的交互体验更好，没必要 SSR
+ */
+
+const SITE_FALLBACK = '我的博客';
+
+/** 转义，任何变量进 HTML 之前都要过这一道 */
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+}
+
+/**
+ * 正文：先整体转义，再把 ![alt](url) 换成 img。
+ * 先转义再替换，所以 src/alt 里的引号已经被处理过，不会逃逸出属性。
+ */
+function renderBody(text) {
+    const escaped = escapeHtml(text || '');
+    return escaped.replace(
+        /!\[([^\]]*)\]\(([^)\s]+)\)/g,
+        (match, alt, src) => `<img class="post-image" src="${src}" alt="${alt}" loading="lazy">`
+    );
+}
+
+function htmlShell(title, description, bodyHtml) {
+    return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${escapeHtml(title)}</title>
+    <meta name="description" content="${escapeHtml(description)}">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+${bodyHtml}
+</body>
+</html>
+`;
+}
+
+/**
+ * @param {{ siteTitle: string, post: any, tags: string[], user: any, isPreview?: boolean }} options
+ */
+function renderPostPage({ siteTitle, post, tags, user, isPreview }) {
+    const site = siteTitle || SITE_FALLBACK;
+
+    let draftBadge = '';
+    if (isPreview) {
+        draftBadge = '<p class="draft-badge">草稿预览 · 只有你能看到，线上仍是旧版本</p>';
+    } else if (post.status === 'draft') {
+        draftBadge = '<p class="draft-badge">草稿 · 从未发布，别人访问是 404</p>';
+    }
+
+    const actions = user
+        ? `<div class="post-actions">
+                <a href="/edit/${post.id}">编辑</a>
+                <a href="/admin">管理</a>
+           </div>`
+        : '';
+
+    const tagLine = tags.length
+        ? `<p id="post-tags">${tags.map((t) => '#' + escapeHtml(t)).join('  ')}</p>`
+        : '';
+
+    const summary = String(post.body || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').slice(0, 120);
+
+    const body = `<p><a href="/">← 返回首页</a></p>
+
+${draftBadge}${actions}
+<h1 id="post-title">${escapeHtml(post.title)}</h1>
+<div id="post-body">${renderBody(post.body)}</div>
+${tagLine}`;
+
+    return htmlShell(`${post.title} · ${site}`, summary, body);
+}
+
+function renderNotFound(siteTitle) {
+    const site = siteTitle || SITE_FALLBACK;
+
+    const body = `<p><a href="/">← 返回首页</a></p>
+<h1>404</h1>
+<p>这个页面不存在，或者已经被删除了。</p>`;
+
+    return htmlShell(`页面不存在 · ${site}`, '', body);
+}
+
+module.exports = { escapeHtml, renderBody, renderPostPage, renderNotFound };

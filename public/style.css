@@ -678,6 +678,13 @@ button[type="submit"]:active {
   font-size: 0.85rem;
 }
 
+.post-actions {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 18px;
+  font-size: 0.9rem;
+}
+
 /* 正文里的图片 */
 .post-image {
   display: block;

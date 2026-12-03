@@ -557,7 +557,7 @@ meta.setAttribute('content', settings.site_description);
 
 ---
 
-# 第 3 期：媒体库（进行中）
+# 第 3 期：媒体库（已完成）
 
 ## 3A：上传、列表、删除 + 正文图片 ✅
 
@@ -647,6 +647,94 @@ const IMAGE_PATTERN = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 | 5 | 把片段贴进文章正文 | 详情页真的显示图片 |
 | 6 | 传 `.exe` | 提示只支持图片 |
 | 7 | 删除图片 | 文件也没了（再访问 404） |
+
+---
+
+# 第 4 期：SEO 与渲染策略（进行中）
+
+## 4A：文章详情页服务端渲染 ✅
+
+### 为什么
+
+之前 `/p/13` 返回的是**空壳**，内容靠 `post.js` 从接口拉。
+
+后果：
+
+- 搜索引擎抓到的 HTML 里没有正文（Google 能执行 JS，但不是所有爬虫都行）
+- 微信 / Twitter 分享卡片读 `og:` 标签，也读不到
+- 弱网下首屏要多等一个请求
+
+### 架构决定：混合渲染
+
+| 页面 | 渲染方式 | 理由 |
+|---|---|---|
+| **公开页（`/p/:id`）** | **服务端渲染** | SEO、首屏、分享卡片 |
+| 后台（`/admin/*`） | 保持 SPA | 只有自己用，交互优先 |
+
+**这不是退步**，而是主流做法：Next.js、Rails、Django 都是"公开页 SSR + 后台独立"。
+
+### 改动
+
+| 文件 | 变化 |
+|---|---|
+| `render.js` | **新增**：`escapeHtml` / `renderBody` / `renderPostPage` / `renderNotFound` |
+| `server.js` | `/p/:id` 不再发静态壳，直接渲染完整 HTML；404 返回真实 404 状态 |
+| `public/post.html`、`public/post.js` | **删除**（不再需要） |
+| `style.css` | 新增 `.post-actions` |
+
+### 关键代码
+
+**先转义，再替换图片**
+
+```js
+function renderBody(text) {
+    const escaped = escapeHtml(text);            // ① 全部转义
+    return escaped.replace(                      // ② 再把图片语法换成 <img>
+        /!\[([^\]]*)\]\(([^)\s]+)\)/g,
+        (m, alt, src) => `<img class="post-image" src="${src}" alt="${alt}" loading="lazy">`
+    );
+}
+```
+
+**顺序不能反**：先转义，正文里的 `<script>` 变成 `&lt;script&gt;`；再替换图片，此时 `src`/`alt` 里已经没有能逃出属性的引号。
+
+**真实的 404**
+
+```js
+if (!post || (post.status !== 'published' && !user)) {
+    const html = renderNotFound(siteTitle);
+    res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', ... });
+    res.end(html);
+    return;
+}
+```
+
+以前是"页面 200 + JS 里显示错误"，现在**状态码和内容一致**。
+
+**草稿预览走同一条渲染路径**
+
+```js
+if (preview && user) {
+    const data = getPostPreview(id);
+    if (data) { post = data; tags = data.tags; isPreview = true; }
+}
+```
+
+登录者访问 `/p/13?preview=1` 看到草稿，游客看到线上版本。
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | 访问任意文章 | 内容立刻显示，不用等 JS |
+| 2 | 右键「查看源代码」 | **能看到标题和正文** |
+| 3 | 访问 `/p/999999` | 真 404 页面，状态码 404 |
+| 4 | 正文里写 `![图](/uploads/x.png)` | 渲染成图片 |
+| 5 | 登录后 `/p/13?preview=1` | 显示草稿，带黄条提示 |
+
+## 4B：首页与列表页 ⬜
+
+## 4C：sitemap / robots / og 标签 ⬜
 
 ---
 
