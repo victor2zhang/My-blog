@@ -488,7 +488,72 @@ body.append('action', submitter && submitter.value === 'draft' ? 'draft' : 'publ
 | 线上接口没带 `has_draft` | `getPostById` 要显式映射，不能直接返回数据库行 |
 | `FormData` 不含提交按钮 | 按钮的 `name/value` 不会自动进表单数据 |
 
-## 2D：站点设置 ⬜
+## 2D：站点设置 ✅
+
+### 做了什么
+
+| 层 | 改动 |
+|---|---|
+| 路由 | `/admin/settings` 需要登录，返回 `settings.html` |
+| 页面 | 站点标题 + 站点描述两个字段，保存后显示"已保存" |
+| 前端 | 首页标题、标签页标题、`meta description` 全部从设置读 |
+| 导航 | 四个后台入口（文章 / 标签 / 页面 / 设置）全部连通 |
+| 测试 | 新增 2 个用例，58 → 60 |
+
+### 关键点
+
+**① 设置是"键值表"，不是"一堆字段"**
+
+```sql
+settings: key TEXT PRIMARY KEY, value TEXT
+```
+
+加新设置项不用改表结构，加一行数据就行。WordPress 的 `wp_options` 就是这个思路。
+
+**② 前端用白名单写入**
+
+```js
+for (const key of ['site_title', 'site_description']) {
+    const value = form.get(key);
+    if (value !== null) setSetting(key, value.trim());
+}
+```
+
+只接受明确列出的键，防止前端乱写。
+
+**③ `meta description` 是给搜索引擎和分享卡片看的**
+
+```js
+const meta = document.querySelector('meta[name="description"]');
+meta.setAttribute('content', settings.site_description);
+```
+
+页面上的内容靠 JS 填，这个也一样。
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | 未登录访问 `/admin/settings` | 跳登录页 |
+| 2 | 登录后访问 | 表单里是当前标题和描述 |
+| 3 | 改标题保存 | 提示「已保存」；回首页大标题变了 |
+| 4 | F12 看 `<meta name="description">` | 内容和设置一致 |
+
+---
+
+# 第 2 期总结（已完成）
+
+| 步 | 内容 | 测试增量 |
+|---|---|---|
+| 2A | 后台骨架 + 文章列表（含草稿） | +3 |
+| 2B | 标签管理 | +2 |
+| 2C | 页面管理 | +2 |
+| 2C①② | 文章与页面的"线上 + 草稿"版本模型 | +4 |
+| 2D | 站点设置 | +2 |
+
+**后台四个入口现在全通：文章 / 标签 / 页面 / 设置。**
+
+测试：45 → 60 个。
 
 ---
 

@@ -692,6 +692,21 @@ test('发布文章草稿后线上更新', async () => {
     assert.strictEqual(live.has_draft, false);
 });
 
+test('未登录访问 /admin/settings 跳转登录页', async () => {
+    const res = await fetch(base + '/admin/settings', { redirect: 'manual' });
+    assert.strictEqual(res.status, 303);
+    assert.strictEqual(res.headers.get('location'), '/login');
+});
+
+test('登录后 /admin/settings 返回设置页', async () => {
+    const res = await fetch(base + '/admin/settings', { headers: { cookie }, redirect: 'manual' });
+    assert.strictEqual(res.status, 200);
+
+    const html = await res.text();
+    assert.ok(html.includes('settings-form'));
+    assert.ok(html.includes('/settings.js'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

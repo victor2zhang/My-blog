@@ -33,6 +33,10 @@
         document.title = siteTitle;
         document.getElementById('site-title').textContent = siteTitle;
 
+        // 站点描述写进 meta description（SEO / 分享卡片会用）
+        const meta = document.querySelector('meta[name="description"]');
+        if (meta) meta.setAttribute('content', settings.site_description || '');
+
         // 我是谁
         const meRes = await fetch('/api/me');
         const me = await meRes.json();

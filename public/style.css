@@ -594,6 +594,23 @@ button[type="submit"]:active {
   text-underline-offset: 3px;
 }
 
+.saved-hint {
+  display: inline-block;
+  margin: 0 0 16px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e6f4ea;
+  color: #1a7f37;
+  font-size: 0.85rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .saved-hint {
+    background: #14301c;
+    color: #6fdc8c;
+  }
+}
+
 /* ------------------------------- 提示信息 ------------------------------- */
 
 #error {
