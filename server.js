@@ -2,7 +2,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { listPosts, createPost, getPostById, findUserByUserName, getUserById, updatePost, deletePost,
-        listCategories, createCategory } = require('./db.js');
+        listCategories, createCategory,listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags } = require('./db.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
@@ -27,6 +27,10 @@ function getCookie(req,name){
     return null;
 }
 
+// "JavaScript, 数据库" → ['JavaScript', '数据库'],格式化标签文本
+function parseTags(raw){
+    return(raw || '').split(',').map((s)=>s.trim()).filter(Boolean);
+}
 
 //序列化json并发送给浏览器的函数
 function json(res,status,data){
@@ -163,6 +167,7 @@ const server = http.createServer((req, res) =>{
             }
 
             updatePost(id,title,content, form.get('category') ? Number(form.get('category')) : null);
+            setPostTags(id, parseTags(form.get('tags')));
             json(res,200,{ok:true});
 
         });
@@ -195,6 +200,7 @@ const server = http.createServer((req, res) =>{
 
             const categoryId = form.get('category') ? Number(form.get('category')) : null;
             const id = createPost(title, content, categoryId);
+            setPostTags(id, parseTags(form.get('tags')));
             json(res, 201, { id });
         });
         return;
@@ -204,7 +210,9 @@ const server = http.createServer((req, res) =>{
         const id = Number(pathname.split('/')[3]);
         const post = getPostById(id);
         if(!post) return json(res,404,{error:'文章不存在！'});
-        return json(res,200,post);
+
+        // 附上标签名数组（getPostById 的返回类型是数据库行，这里补一个字段）
+        return json(res,200, /** @type {any} */ ({ ...post, tags: getTagsByPost(id).map((t) => t.name) }));
     }
 
     // ---------------- 分类 ----------------
@@ -229,6 +237,57 @@ const server = http.createServer((req, res) =>{
             } catch (err) {
                 // UNIQUE 约束失败 = 重名
                 json(res, 409, { error: '这个分类已经存在' });
+            }
+        });
+        return;
+    }
+
+
+    // ---------------- 标签 ----------------
+
+    if (req.method === 'GET' && pathname === '/api/tags') {
+        return json(res, 200, listTags());
+    }
+
+    if (req.method === 'POST' && pathname === '/api/tags') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const name = (new URLSearchParams(raw).get('name') || '').trim();
+            if (!name) return json(res, 400, { error: '标签名不能为空' });
+
+            const tag = findOrCreateTag(name);
+            json(res, 201, tag);
+        });
+        return;
+    }
+
+    const tagMatch = pathname.match(/^\/api\/tags\/(\d+)$/);
+    if (tagMatch && (req.method === 'POST' || req.method === 'DELETE')) {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        const tagId = Number(tagMatch[1]);
+
+        if (req.method === 'DELETE') {
+            deleteTag(tagId);
+            return json(res, 200, { ok: true });
+        }
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const name = (new URLSearchParams(raw).get('name') || '').trim();
+            if (!name) return json(res, 400, { error: '标签名不能为空' });
+
+            try {
+                renameTag(tagId, name);
+                json(res, 200, { ok: true });
+            } catch (err) {
+                json(res, 409, { error: '这个标签已经存在' });
             }
         });
         return;

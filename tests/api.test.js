@@ -253,6 +253,102 @@ test('发文章时能指定分类', async () => {
     assert.strictEqual(post.category_id, tech.id);
 });
 
+/* -------------------------------- 标签 -------------------------------- */
+
+test('未登录不能建标签', async () => {
+    const res = await fetch(base + '/api/tags', { method: 'POST', body: 'name=偷偷建' });
+    assert.strictEqual(res.status, 401);
+});
+
+test('可以建标签', async () => {
+    const res = await fetch(base + '/api/tags', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'name=JavaScript',
+    });
+    assert.strictEqual(res.status, 201);
+
+    const tag = await res.json();
+    assert.ok(tag.id > 0);
+    assert.strictEqual(tag.name, 'JavaScript');
+});
+
+test('标签列表带文章数', async () => {
+    const list = await (await fetch(base + '/api/tags')).json();
+    assert.ok(Array.isArray(list));
+
+    const js = list.find((t) => t.name === 'JavaScript');
+    assert.ok(js);
+    assert.strictEqual(typeof js.post_count, 'number');
+});
+
+let taggedPostId = 0;
+
+test('发文章可以带多个标签', async () => {
+    const res = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=带标签的文章&body=正文&tags=JavaScript, 数据库',
+    });
+    assert.strictEqual(res.status, 201);
+
+    const { id } = await res.json();
+    taggedPostId = id;
+
+    const post = await (await fetch(base + '/api/posts/' + id)).json();
+    assert.deepStrictEqual(post.tags.sort(), ['JavaScript', '数据库'].sort());
+});
+
+test('编辑文章会替换标签（旧的不残留）', async () => {
+    const res = await fetch(base + '/api/posts/' + taggedPostId, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=带标签的文章&body=正文&tags=踩坑',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const post = await (await fetch(base + '/api/posts/' + taggedPostId)).json();
+    assert.deepStrictEqual(post.tags, ['踩坑']);
+});
+
+test('标签改名后文章上的标签跟着变', async () => {
+    const list = await (await fetch(base + '/api/tags')).json();
+    const tag = list.find((t) => t.name === '踩坑');
+
+    const res = await fetch(base + '/api/tags/' + tag.id, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'name=踩过的坑',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const post = await (await fetch(base + '/api/posts/' + taggedPostId)).json();
+    assert.deepStrictEqual(post.tags, ['踩过的坑']);
+});
+
+test('未登录不能删标签', async () => {
+    const list = await (await fetch(base + '/api/tags')).json();
+    const tag = list.find((t) => t.name === '踩过的坑');
+
+    const res = await fetch(base + '/api/tags/' + tag.id, { method: 'DELETE' });
+    assert.strictEqual(res.status, 401);
+});
+
+test('删标签后文章还在，标签消失', async () => {
+    const list = await (await fetch(base + '/api/tags')).json();
+    const tag = list.find((t) => t.name === '踩过的坑');
+
+    const res = await fetch(base + '/api/tags/' + tag.id, {
+        method: 'DELETE',
+        headers: { cookie },
+    });
+    assert.strictEqual(res.status, 200);
+
+    const post = await (await fetch(base + '/api/posts/' + taggedPostId)).json();
+    assert.deepStrictEqual(post.tags, []);
+    assert.strictEqual(post.title, '带标签的文章');
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

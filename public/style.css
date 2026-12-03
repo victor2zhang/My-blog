@@ -169,6 +169,14 @@ nav button:hover {
   overflow-wrap: break-word;
 }
 
+#post-tags {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 /* -------------------------------- 表单 -------------------------------- */
 
 form {

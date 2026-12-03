@@ -27,6 +27,23 @@ db.exec(`
     )
     `);
 
+db.exec(`
+    CREATE TABLE IF NOT EXISTS tags(
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        name    TEXT NOT NULL UNIQUE
+    )
+    `);
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS post_tags(
+        post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+        tag_id  INTEGER NOT NULL REFERENCES tags(id)  ON DELETE CASCADE,
+        PRIMARY KEY (post_id, tag_id)
+    )
+    `);
+
+db.exec('PRAGMA foreign_keys = ON');
+
 const postColumns = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
 
 if (!postColumns.includes('category_id')) {
@@ -111,6 +128,60 @@ function deleteCategory(id) {
     db.prepare('DELETE FROM categories WHERE id = ?').run(id);
 }
 
+//列出所有标签（带有文章数量）
+function listTags(){
+    return db.prepare(`SELECT t.id, t.name, COUNT(pt.post_id) AS post_count
+        FROM tags t
+        LEFT JOIN post_tags pt ON pt.tag_id = t.id
+        GROUP BY t.id
+        ORDER BY t.name`).all();
+}
+
+function findOrCreateTag(name){
+    //带着名字找标签，没有就新建
+    const found = db.prepare(`SELECT id, name FROM tags WHERE name = ?`).get(name);
+    if (found) return found;
+
+     const info = db.prepare('INSERT INTO tags(name) VALUES (?)').run(name);
+     return { id: Number(info.lastInsertRowid), name };
+}
+
+function renameTag(id, name) {
+    //改标签名
+    db.prepare('UPDATE tags SET name = ? WHERE id = ?').run(name, id);
+}
+
+function deleteTag(id) {
+    db.prepare('DELETE FROM post_tags WHERE tag_id = ?').run(id);
+    db.prepare('DELETE FROM tags WHERE id = ?').run(id);
+}
+
+function getTagsByPost(postId){
+    //查一篇文章的所有标签
+    return db.prepare(`
+            SELECT t.id, t.name
+            FROM tags t
+            JOIN post_tags pt ON pt.tag_id = t.id
+            WHERE pt.post_id = ?
+            ORDER BY t.name
+        `).all(postId);
+}
+
+function setPostTags(postId,names){
+    db.prepare('DELETE FROM post_tags WHERE post_id = ?').run(postId);
+
+    for (const raw of names) {
+        const name = raw.trim();
+        if (!name) continue;
+
+        const tag = findOrCreateTag(name);
+        db.prepare('INSERT OR IGNORE INTO post_tags(post_id, tag_id) VALUES (?, ?)')
+            .run(postId, tag.id);
+    }
+}
+
+
+
 function findUserByUserName(username){
     return db.prepare('SELECT * FROM users WHERE username = ?').get(username);
 }
@@ -127,4 +198,5 @@ module.exports = {
     listPosts, createPost, getPostById, updatePost, deletePost,
     listCategories, getCategoryById, createCategory, deleteCategory,
     findUserByUserName, createUser, getUserById,
+    listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
 };

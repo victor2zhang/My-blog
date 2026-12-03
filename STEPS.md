@@ -48,12 +48,61 @@ function deleteCategory(id) {
 | 4 | 首页 | 标题旁出现分类小标签（未分类不显示） |
 | 5 | 发布文章时选分类 | 保存后能看到分类 |
 
-## 1B：标签（多对多） ⬜
+## 1B：标签（多对多） ✅
 
-- `tags`、`post_tags` 两张表
-- 一篇文章多个标签，一个标签多篇文章
-- 接口：`GET/POST /api/tags`；文章接口接受标签
-- 前端：标签输入（逗号分隔）
+### 做了什么
+
+| 层 | 改动 |
+|---|---|
+| 数据库 | `tags` 表；`post_tags` 关联表（复合主键 `(post_id, tag_id)`）；开启 `PRAGMA foreign_keys = ON` |
+| 数据层 | `listTags`、`findOrCreateTag`、`renameTag`、`deleteTag`、`getTagsByPost`、`setPostTags` |
+| 接口 | `GET/POST /api/tags`、`POST /api/tags/:id`（改名）、`DELETE /api/tags/:id`；文章接口接受 `tags` 字段 |
+| 前端 | 发布/编辑页有「标签（逗号分隔）」输入框；详情页底部显示 `#标签` |
+| 测试 | 新增 8 个用例，23 → 31 |
+
+### 关键点
+
+**① 多对多必须靠中间表**
+
+```
+posts ←→ post_tags ←→ tags
+```
+
+关系数据库只能表达一对一，多对多拆成两个一对多。
+
+**② 复合主键天然防重复**
+
+```sql
+PRIMARY KEY (post_id, tag_id)
+```
+
+同一篇文章重复打同一个标签，数据库直接拒绝。
+
+**③ 全删全插，最简单**
+
+```js
+function setPostTags(postId, names) {
+    db.prepare('DELETE FROM post_tags WHERE post_id = ?').run(postId);
+    for (const name of names) {
+        const tag = findOrCreateTag(name);
+        db.prepare('INSERT OR IGNORE INTO post_tags(post_id, tag_id) VALUES (?, ?)').run(postId, tag.id);
+    }
+}
+```
+
+不用算"哪些新增、哪些删除"。
+
+**④ 改名不用动关联表**
+
+关联的是 `tag_id`，不是名字。所以改名只 `UPDATE tags` 一行，文章上的标签自动跟着变。
+
+### 踩过的坑
+
+| 坑 | 表现 |
+|---|---|
+| `FROM tag t` 少个 s | `no such table: tag` |
+| `db.prepare(...)` 忘了 `.run()` | 只准备不执行，旧关联一条没删 |
+| `post.tags = [...]` 类型报错 | 数据库行类型不接受数组字段，用 `{ ...post, tags }` 并加 `@type {any}` |
 
 ## 1C：草稿与发布 ⬜
 

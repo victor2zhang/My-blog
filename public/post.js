@@ -16,6 +16,9 @@
         titleEl.textContent = post.title;
         bodyEl.textContent = post.body;
 
+        const tagsEl = document.getElementById('post-tags');
+        tagsEl.textContent = (post.tags || []).map((t) => '#' + t).join('  ');
+
         const meRes = await fetch('/api/me');
         const me = await meRes.json();
 

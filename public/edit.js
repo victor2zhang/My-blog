@@ -5,6 +5,7 @@
     const titleInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="title"]'));
     const bodyInput = /** @type {HTMLTextAreaElement} */ (form.querySelector('textarea[name="body"]'));
     const categorySelect = /** @type {HTMLSelectElement} */ (document.getElementById('category-select'));
+    const tagsInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="tags"]'));
 
     const id = location.pathname.split('/')[2];
 
@@ -29,6 +30,7 @@
         const post = await res.json();
         titleInput.value = post.title;      // 预填
         bodyInput.value = post.body;
+        tagsInput.value = (post.tags || []).join(', ');
         document.title = '编辑：' + post.title;
 
         await loadCategories(post.category_id);

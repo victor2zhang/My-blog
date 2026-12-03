@@ -80,6 +80,8 @@
 ```
 posts:       id, title, body, category_id
 categories:  id, name
+tags:        id, name
+post_tags:   post_id, tag_id（复合主键）
 users:       id, username, password_hash
 sessions:    内存 Map（不在数据库里）
 ```
