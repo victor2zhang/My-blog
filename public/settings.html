@@ -7,38 +7,40 @@
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <nav class="admin-nav">
-        <a href="/">← 回到网站</a>
-        <span class="divider">/</span>
-        <a href="/admin">文章</a>
-        <a href="/admin/tags">标签</a>
-        <a href="/admin/pages">页面</a>
-        <a href="/admin/media">媒体</a>
-        <strong>设置</strong>
-    </nav>
+    <div class="wrap wide">
+        <nav class="admin-nav">
+            <a href="/">← 回到网站</a>
+            <span class="divider">/</span>
+            <a href="/admin">文章</a>
+            <a href="/admin/tags">标签</a>
+            <a href="/admin/pages">页面</a>
+            <a href="/admin/media">媒体</a>
+            <strong>设置</strong>
+        </nav>
 
-    <p id="error" hidden></p>
-    <p id="saved" class="saved-hint" hidden>已保存</p>
+        <p id="error" hidden></p>
+        <p id="saved" class="saved-hint" hidden>已保存</p>
 
-    <form id="settings-form" class="admin-form">
-        <h2>站点设置</h2>
+        <form id="settings-form" class="admin-form">
+            <h2>站点设置</h2>
 
-        <p>
-            <label>站点标题<br>
-                <input name="site_title" placeholder="我的博客" required>
-            </label>
-        </p>
+            <p>
+                <label>站点标题<br>
+                    <input name="site_title" placeholder="我的博客" required>
+                </label>
+            </p>
 
-        <p>
-            <label>站点描述<br>
-                <input name="site_description" placeholder="一句话介绍这个站点">
-            </label>
-        </p>
+            <p>
+                <label>站点描述<br>
+                    <input name="site_description" placeholder="一句话介绍这个站点">
+                </label>
+            </p>
 
-        <div class="form-actions">
-            <button type="submit">保存</button>
-        </div>
-    </form>
+            <div class="form-actions">
+                <button type="submit">保存</button>
+            </div>
+        </form>
+    </div>
 
     <script src="/settings.js"></script>
 </body>

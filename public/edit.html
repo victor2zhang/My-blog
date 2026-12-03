@@ -7,34 +7,38 @@
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <p><a href="/">← 返回首页</a></p>
+    <div class="wrap">
+        <div class="admin-bar">
+            <a href="/admin">← 文章管理</a>
+            <a href="/">回到网站</a>
+        </div>
 
-    <h1>编辑文章</h1>
-    <p id="error" hidden></p>
+        <h1>编辑文章</h1>
+        <p id="error" hidden></p>
 
-    <form id="edit-form">
-        <p><label>标题<br><input type="text" name="title" required></label></p>
-        <p><label>分类<br>
-            <select name="category" id="category-select">
-                <option value="">未分类</option>
-            </select>
-        </label></p>
-        <div class="field" id="tag-field">
-            <label class="field-label">标签</label>
-            <div class="tag-input">
-                <span class="tag-chips"></span>
-                <input class="tag-field" type="text" placeholder="回车 / 逗号 / 空格 分隔" autocomplete="off">
+        <form id="edit-form">
+            <p><label>标题<br><input type="text" name="title" required></label></p>
+            <p><label>分类<br>
+                <select name="category" id="category-select">
+                    <option value="">未分类</option>
+                </select>
+            </label></p>
+            <div class="field" id="tag-field">
+                <label class="field-label">标签</label>
+                <div class="tag-input">
+                    <span class="tag-chips"></span>
+                    <input class="tag-field" type="text" placeholder="回车 / 逗号 / 空格 分隔" autocomplete="off">
+                </div>
+                <ul class="tag-suggest" hidden></ul>
+                <input type="hidden" name="tags">
             </div>
-            <ul class="tag-suggest" hidden></ul>
-            <input type="hidden" name="tags">
-        </div>
-        <p><label>正文<br><textarea name="body" rows="12" required></textarea></label></p>
-         <div class="form-actions">
-            <button type="submit" name="action" value="draft" class="button-secondary">保存草稿</button>
-            <button type="submit" name="action" value="publish">保存并发布</button>
-        </div>
-
-    </form>
+            <p><label>正文<br><textarea name="body" rows="14" required></textarea></label></p>
+            <div class="form-actions">
+                <button type="submit" name="action" value="draft" class="button-secondary">保存草稿</button>
+                <button type="submit" name="action" value="publish">保存并发布</button>
+            </div>
+        </form>
+    </div>
 
     <script src="/tag-input.js"></script>
     <script src="/edit.js"></script>

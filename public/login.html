@@ -7,16 +7,19 @@
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <h1>管理员登录</h1>
-    <p id="error" hidden></p>
+    <div class="wrap narrow">
+        <h1>登录</h1>
+        <p id="error" hidden></p>
 
-    <form id="login-form">
-        <p><label>用户名<br><input name="username" required></label></p>
-        <p><label>密码<input name="password" type="password" required></label></p>
-        <button type="submit">登陆</button>
-    </form>
-
-    <p><a href="/">返回首页</a></p>
+        <form id="login-form">
+            <p><label>用户名<br><input name="username" required autocomplete="username"></label></p>
+            <p><label>密码<br><input name="password" type="password" required autocomplete="current-password"></label></p>
+            <div class="form-actions">
+                <button type="submit">登录</button>
+                <a href="/" class="link-button">返回首页</a>
+            </div>
+        </form>
+    </div>
 
     <script src="/login.js"></script>
 </body>

@@ -27,6 +27,15 @@ function renderBody(text) {
     );
 }
 
+/** '2026-12-03 12:25:15' → '2026.12.03' */
+function formatDate(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+
+    const date = raw.slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.replace(/-/g, '.') : '';
+}
+
 /**
  * 页面外壳：标题、描述、canonical、Open Graph
  * @param {{ title: string, description: string, body: string, canonical?: string, type?: string }} options
@@ -65,34 +74,40 @@ ${body}
 function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl }) {
     const site = siteTitle || SITE_FALLBACK;
 
-    const nav = user
-        ? `<nav id="nav">
-            <span>你好，${escapeHtml(user.username)}</span>
+    // 访客看不到任何入口；只有登录后才出现管理条
+    const adminBar = user
+        ? `<div class="admin-bar">
+            <span>${escapeHtml(user.username)}</span>
             <a href="/admin">管理</a>
             <a href="/new">写文章</a>
             <form method="post" action="/logout" class="inline-form"><button type="submit">退出</button></form>
-        </nav>`
-        : `<nav id="nav"><a href="/login">登录</a></nav>`;
+        </div>`
+        : '';
 
     const items = posts.map((post) => {
+        const date = formatDate(post.published_at);
         const category = post.category
             ? `<span class="cat">${escapeHtml(post.category)}</span>`
             : '';
         const pending = post.has_draft
-            ? ' <span class="badge pending">有改动</span>'
+            ? '<span class="badge pending">有改动</span>'
             : '';
 
-        return `<li><a href="/p/${post.id}">${escapeHtml(post.title)}</a>${category}${pending}</li>`;
+        return `<li>
+                <a class="post-link" href="/p/${post.id}">${escapeHtml(post.title)}</a>
+                <p class="post-meta">${date ? `<time>${date}</time>` : ''}${category}${pending}</p>
+            </li>`;
     }).join('');
 
-    const description = siteDescription
-        ? `<p class="site-desc">${escapeHtml(siteDescription)}</p>`
-        : '';
-
-    const body = `<h1 id="site-title">${escapeHtml(site)}</h1>
-${nav}
-${description}
-<ul id="post-list">${items || '<li class="empty">还没有文章</li>'}</ul>`;
+    const body = `<div class="wrap">
+${adminBar}<header class="site-header">
+    <h1 id="site-title"><a href="/">${escapeHtml(site)}</a></h1>
+    ${siteDescription ? `<p class="site-desc">${escapeHtml(siteDescription)}</p>` : ''}
+</header>
+<main>
+    <ul id="post-list">${items || '<li class="empty">还没有文章</li>'}</ul>
+</main>
+</div>`;
 
     return htmlShell({
         title: site,
@@ -119,11 +134,13 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl }) {
     }
 
     const actions = user
-        ? `<div class="post-actions">
+        ? `<div class="admin-bar">
                 <a href="/edit/${post.id}">编辑</a>
                 <a href="/admin">管理</a>
            </div>`
         : '';
+
+    const date = formatDate(post.published_at);
 
     const tagLine = tags.length
         ? `<p id="post-tags">${tags.map((t) => '#' + escapeHtml(t)).join('  ')}</p>`
@@ -131,12 +148,16 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl }) {
 
     const summary = String(post.body || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').slice(0, 120);
 
-    const body = `<p><a href="/">← 返回首页</a></p>
-
-${draftBadge}${actions}
-<h1 id="post-title">${escapeHtml(post.title)}</h1>
-<div id="post-body">${renderBody(post.body)}</div>
-${tagLine}`;
+    const body = `<div class="wrap">
+${actions}<main class="article">
+    <p class="back"><a href="/">← 返回首页</a></p>
+    ${draftBadge}
+    <h1 id="post-title">${escapeHtml(post.title)}</h1>
+    <p class="post-meta">${date ? `<time>${date}</time>` : ''}</p>
+    <div id="post-body">${renderBody(post.body)}</div>
+    ${tagLine}
+</main>
+</div>`;
 
     return htmlShell({
         title: `${post.title} · ${site}`,
@@ -164,11 +185,14 @@ function renderPagePage({ siteTitle, page, isPreview, siteUrl }) {
 
     const summary = String(page.body || '').slice(0, 120);
 
-    const body = `<p><a href="/">← 返回首页</a></p>
-
-${badge}
-<h1 id="page-title">${escapeHtml(page.title)}</h1>
-<div id="page-body">${renderBody(page.body)}</div>`;
+    const body = `<div class="wrap">
+<main class="article">
+    <p class="back"><a href="/">← 返回首页</a></p>
+    ${badge}
+    <h1 id="page-title">${escapeHtml(page.title)}</h1>
+    <div id="page-body">${renderBody(page.body)}</div>
+</main>
+</div>`;
 
     return htmlShell({
         title: `${page.title} · ${site}`,
@@ -184,9 +208,13 @@ ${badge}
 function renderNotFound(siteTitle) {
     const site = siteTitle || SITE_FALLBACK;
 
-    const body = `<p><a href="/">← 返回首页</a></p>
-<h1>404</h1>
-<p>这个页面不存在，或者已经被删除了。</p>`;
+    const body = `<div class="wrap">
+<main class="article">
+    <p class="back"><a href="/">← 返回首页</a></p>
+    <h1>404</h1>
+    <p>这个页面不存在，或者已经被删除了。</p>
+</main>
+</div>`;
 
     return htmlShell({ title: `页面不存在 · ${site}`, description: '', body });
 }

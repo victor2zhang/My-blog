@@ -7,26 +7,28 @@
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <nav class="admin-nav">
-        <a href="/">← 回到网站</a>
-        <span class="divider">/</span>
-        <a href="/admin">文章</a>
-        <a href="/admin/tags">标签</a>
-        <a href="/admin/pages">页面</a>
-        <strong>媒体</strong>
-        <a href="/admin/settings">设置</a>
-    </nav>
+    <div class="wrap wide">
+        <nav class="admin-nav">
+            <a href="/">← 回到网站</a>
+            <span class="divider">/</span>
+            <a href="/admin">文章</a>
+            <a href="/admin/tags">标签</a>
+            <a href="/admin/pages">页面</a>
+            <strong>媒体</strong>
+            <a href="/admin/settings">设置</a>
+        </nav>
 
-    <p id="error" hidden></p>
+        <p id="error" hidden></p>
 
-    <div class="admin-create">
-        <input type="file" id="file-input" accept="image/png,image/jpeg,image/gif,image/webp">
-        <button type="button" id="upload-button">上传</button>
+        <div class="admin-create">
+            <input type="file" id="file-input" accept="image/png,image/jpeg,image/gif,image/webp">
+            <button type="button" id="upload-button">上传</button>
+        </div>
+
+        <p class="media-hint">支持 png / jpg / gif / webp，单个文件不超过 5MB。上传后可复制 Markdown 片段贴进文章。</p>
+
+        <div id="media-grid" class="media-grid"></div>
     </div>
-
-    <p class="media-hint">支持 png / jpg / gif / webp，单个文件不超过 5MB。上传后可复制 Markdown 片段贴进文章。</p>
-
-    <div id="media-grid" class="media-grid"></div>
 
     <script src="/media.js"></script>
 </body>
