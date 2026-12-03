@@ -567,6 +567,21 @@ test('登录后 /admin/tags 返回标签管理页', async () => {
     assert.ok(html.includes('/tags.js'));
 });
 
+test('未登录访问 /admin/pages 跳转登录页', async () => {
+    const res = await fetch(base + '/admin/pages', { redirect: 'manual' });
+    assert.strictEqual(res.status, 303);
+    assert.strictEqual(res.headers.get('location'), '/login');
+});
+
+test('登录后 /admin/pages 返回页面管理页', async () => {
+    const res = await fetch(base + '/admin/pages', { headers: { cookie }, redirect: 'manual' });
+    assert.strictEqual(res.status, 200);
+
+    const html = await res.text();
+    assert.ok(html.includes('page-rows'));
+    assert.ok(html.includes('/pages.js'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

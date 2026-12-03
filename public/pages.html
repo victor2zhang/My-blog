@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>页面管理</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <nav class="admin-nav">
+        <a href="/">← 回到网站</a>
+        <span class="divider">/</span>
+        <a href="/admin">文章</a>
+        <a href="/admin/tags">标签</a>
+        <strong>页面</strong>
+    </nav>
+
+    <p id="error" hidden></p>
+
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>状态</th>
+                <th>地址</th>
+                <th>标题</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody id="page-rows"></tbody>
+    </table>
+
+    <p class="admin-actions">
+        <button type="button" id="new-page">+ 新建页面</button>
+    </p>
+
+    <form id="page-form" class="admin-form" hidden>
+        <h2 id="form-title">新建页面</h2>
+
+        <p>
+            <label>地址（访问路径）<br>
+                <input name="slug" placeholder="about" required>
+            </label>
+        </p>
+
+        <p>
+            <label>标题<br>
+                <input name="title" required>
+            </label>
+        </p>
+
+        <p>
+            <label>状态<br>
+                <select name="status">
+                    <option value="published">发布</option>
+                    <option value="draft">草稿</option>
+                </select>
+            </label>
+        </p>
+
+        <p>
+            <label>正文<br>
+                <textarea name="body" rows="10"></textarea>
+            </label>
+        </p>
+
+        <div class="form-actions">
+            <button type="submit">保存</button>
+            <button type="button" id="cancel-edit" class="link-button">取消</button>
+        </div>
+    </form>
+
+    <script src="/pages.js"></script>
+</body>
+</html>

@@ -476,6 +476,61 @@ button[type="submit"]:active {
   margin-top: 0;
 }
 
+.admin-actions {
+  margin: 20px 0 8px;
+}
+
+.admin-actions button,
+.link-button {
+  padding: 9px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.admin-actions button:hover,
+.link-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.admin-form {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.admin-form h2 {
+  margin: 0 0 20px;
+  font-size: 1.25rem;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.admin-table .actions .edit {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.admin-table .actions .edit:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .rename-input {
   display: inline-block;
   width: auto;

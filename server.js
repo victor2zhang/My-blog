@@ -137,6 +137,10 @@ const server = http.createServer((req, res) =>{
         return serverStatic(res, '/tags.html');
     }
 
+    if(req.method === 'GET' && pathname ==='/admin/pages'){
+        return serverStatic(res, '/pages.html');
+    }
+
     if(req.method ==='GET' && pathname ==='/new'){
         return serverStatic(res, '/new.html');
     }
