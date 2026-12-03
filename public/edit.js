@@ -24,6 +24,9 @@
 
     const id = location.pathname.split('/')[2];
 
+    // 记住当前选中项：点"编辑分类"跳走后能还原
+    let lastCategoryId = '';
+
     async function loadCategories(selectedId) {
         const res = await fetch('/api/categories');
         const categories = await res.json();
@@ -35,8 +38,25 @@
             categorySelect.appendChild(option);
         }
 
+        // 下拉最后一项：直接去管理分类
+        const manage = document.createElement('option');
+        manage.value = '__manage__';
+        manage.textContent = '＋ 编辑分类…';
+        categorySelect.appendChild(manage);
+
         categorySelect.value = selectedId ? String(selectedId) : '';
+        lastCategoryId = categorySelect.value;
     }
+
+    categorySelect.addEventListener('change', () => {
+        if (categorySelect.value === '__manage__') {
+            window.open('/admin/categories', '_blank', 'noopener');
+            categorySelect.value = lastCategoryId;
+            return;
+        }
+
+        lastCategoryId = categorySelect.value;
+    });
 
     async function init() {
         // ?preview=1：有草稿就编辑草稿，否则就是线上内容

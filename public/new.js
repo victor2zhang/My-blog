@@ -19,6 +19,9 @@
 
     loadTagCandidates();
 
+    // 记住当前选中项：点"编辑分类"跳走后能还原
+    let lastCategoryId = '';
+
     // 用 DOM 接口插入选项，textContent 自动转义，不用手写 escapeHtml
     async function loadCategories() {
         const res = await fetch('/api/categories');
@@ -30,7 +33,25 @@
             option.textContent = category.name;
             categorySelect.appendChild(option);
         }
+
+        // 下拉最后一项：直接去管理分类
+        const manage = document.createElement('option');
+        manage.value = '__manage__';
+        manage.textContent = '＋ 编辑分类…';
+        categorySelect.appendChild(manage);
+
+        lastCategoryId = categorySelect.value;
     }
+
+    categorySelect.addEventListener('change', () => {
+        if (categorySelect.value === '__manage__') {
+            window.open('/admin/categories', '_blank', 'noopener');
+            categorySelect.value = lastCategoryId;
+            return;
+        }
+
+        lastCategoryId = categorySelect.value;
+    });
 
     loadCategories().catch(() => {
         // 分类加载失败不影响发文章，文章会存成"未分类"

@@ -1283,6 +1283,39 @@ html[data-theme="dark"] .saved-hint {
   color: var(--accent);
 }
 
+/* 下拉底部固定入口 */
+.tag-suggest-more {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.tag-suggest-more a {
+  display: block;
+  padding: 8px 11px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.tag-suggest-more a:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.tag-suggest-empty {
+  padding: 8px 11px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  cursor: default;
+}
+
+.tag-suggest-empty:hover {
+  background: none;
+}
+
 /* -------------------------------- 响应式 -------------------------------- */
 
 @media (max-width: 640px) {

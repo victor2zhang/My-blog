@@ -58,39 +58,61 @@
             suggest.innerHTML = '';
         }
 
-        function showSuggest(matches) {
-            if (!matches.length) {
-                hideSuggest();
-                return;
-            }
-
+        /**
+         * 下拉列表：候选 + 底部固定「管理标签」入口
+         * @param {string[]} matches
+         * @param {string} query
+         */
+        function showSuggest(matches, query) {
             suggest.innerHTML = '';
-            for (const name of matches) {
-                const item = document.createElement('li');
-                item.textContent = name;
-                // 用 mousedown：比 click 早，避免输入框 blur 先触发
-                item.addEventListener('mousedown', (event) => {
-                    event.preventDefault();
-                    addTag(name);
-                });
-                suggest.appendChild(item);
+
+            if (matches.length) {
+                for (const name of matches) {
+                    const item = document.createElement('li');
+                    item.textContent = name;
+                    // 用 mousedown：比 click 早，避免输入框 blur 先触发
+                    item.addEventListener('mousedown', (event) => {
+                        event.preventDefault();
+                        addTag(name);
+                    });
+                    suggest.appendChild(item);
+                }
+            } else if (query) {
+                const empty = document.createElement('li');
+                empty.className = 'tag-suggest-empty';
+                empty.textContent = `没有匹配的标签，回车即可新建「${query}」`;
+                suggest.appendChild(empty);
             }
 
+            // 底部固定入口：去管理标签
+            const more = document.createElement('li');
+            more.className = 'tag-suggest-more';
+
+            const link = document.createElement('a');
+            link.href = '/admin/tags';
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = '＋ 管理标签';
+
+            // 防止点链接时输入框先 blur，把下拉关掉
+            link.addEventListener('mousedown', (event) => event.preventDefault());
+            more.appendChild(link);
+
+            suggest.appendChild(more);
             suggest.hidden = false;
         }
 
-        function updateSuggest() {
-            const query = field.value.trim().toLowerCase();
-            if (!query) {
-                hideSuggest();
-                return;
-            }
+        /** @param {string} query */
+        function updateSuggest(query) {
+            const keyword = query.trim().toLowerCase();
+            const pool = candidates.filter((name) => !tags.includes(name));
 
-            const matches = candidates
-                .filter((name) => name.toLowerCase().includes(query) && !tags.includes(name))
-                .slice(0, 8);
+            // 没输入内容 → 列出全部已有标签，直接点就行
+            const matches = keyword
+                ? pool.filter((name) => name.toLowerCase().includes(keyword)).slice(0, 8)
+                : pool.slice(0, 12);
 
-            showSuggest(matches);
+            showSuggest(matches, query.trim());
         }
 
         function addTag(raw) {
@@ -112,7 +134,10 @@
             hideSuggest();
         }
 
-        field.addEventListener('input', updateSuggest);
+        field.addEventListener('input', () => updateSuggest(field.value));
+
+        // 聚焦（还没打字）就列出全部候选，点一下就能选
+        field.addEventListener('focus', () => updateSuggest(field.value));
 
         field.addEventListener('keydown', (event) => {
             // 中文输入法正在选字时，回车/空格是用来选候选词的，不能当分隔符
