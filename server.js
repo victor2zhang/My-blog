@@ -27,9 +27,9 @@ function getCookie(req,name){
     return null;
 }
 
-// "JavaScript, 数据库" → ['JavaScript', '数据库'],格式化标签文本
+// 标签分隔符：英文逗号、中文逗号、顿号、各种空白（空格 / 制表符 / 换行）
 function parseTags(raw){
-    return(raw || '').split(',').map((s)=>s.trim()).filter(Boolean);
+    return (raw || '').split(/[,，、\s]+/).map((s) => s.trim()).filter(Boolean);
 }
 
 //序列化json并发送给浏览器的函数

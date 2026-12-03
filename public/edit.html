@@ -19,14 +19,21 @@
                 <option value="">未分类</option>
             </select>
         </label></p>
-        <p><label>标签（逗号分隔）<br>
-            <input name="tags" placeholder="JavaScript, 数据库">
-        </label></p>
+        <div class="field" id="tag-field">
+            <label class="field-label">标签</label>
+            <div class="tag-input">
+                <span class="tag-chips"></span>
+                <input class="tag-field" type="text" placeholder="回车 / 逗号 / 空格 分隔" autocomplete="off">
+            </div>
+            <ul class="tag-suggest" hidden></ul>
+            <input type="hidden" name="tags">
+        </div>
         <p><label>正文<br><textarea name="body" rows="12" required></textarea></label></p>
          <button type="submit">保存</button>
 
     </form>
 
+    <script src="/tag-input.js"></script>
     <script src="/edit.js"></script>
 </body>
 </html>

@@ -5,7 +5,22 @@
     const titleInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="title"]'));
     const bodyInput = /** @type {HTMLTextAreaElement} */ (form.querySelector('textarea[name="body"]'));
     const categorySelect = /** @type {HTMLSelectElement} */ (document.getElementById('category-select'));
-    const tagsInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="tags"]'));
+
+    // 标签输入控件（tag-input.js 提供的全局函数）
+    const createTagInput = /** @type {any} */ (window).createTagInput;
+    const tagInput = createTagInput(document.getElementById('tag-field'), [], []);
+
+    async function loadTagCandidates() {
+        try {
+            const res = await fetch('/api/tags');
+            const tags = await res.json();
+            tagInput.setCandidates(tags.map((tag) => tag.name));
+        } catch (err) {
+            // 候选加载失败不影响手动输入
+        }
+    }
+
+    loadTagCandidates();
 
     const id = location.pathname.split('/')[2];
 
@@ -30,7 +45,7 @@
         const post = await res.json();
         titleInput.value = post.title;      // 预填
         bodyInput.value = post.body;
-        tagsInput.value = (post.tags || []).join(', ');
+        tagInput.setTags(post.tags || []);
         document.title = '编辑：' + post.title;
 
         await loadCategories(post.category_id);

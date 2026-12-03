@@ -349,6 +349,19 @@ test('删标签后文章还在，标签消失', async () => {
     assert.strictEqual(post.title, '带标签的文章');
 });
 
+test('标签支持中文逗号、空格、顿号分隔', async () => {
+    const res = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=分隔符测试&body=正文&tags=' + encodeURIComponent('甲，乙 丙、丁'),
+    });
+    assert.strictEqual(res.status, 201);
+
+    const { id } = await res.json();
+    const post = await (await fetch(base + '/api/posts/' + id)).json();
+    assert.deepStrictEqual(post.tags.slice().sort(), ['甲', '乙', '丙', '丁'].sort());
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

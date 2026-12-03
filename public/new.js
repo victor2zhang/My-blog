@@ -3,6 +3,22 @@
     const errorBox = document.getElementById('error');
     const categorySelect = /** @type {HTMLSelectElement} */ (document.getElementById('category-select'));
 
+    // 标签输入控件（tag-input.js 提供的全局函数）
+    const createTagInput = /** @type {any} */ (window).createTagInput;
+    const tagInput = createTagInput(document.getElementById('tag-field'), [], []);
+
+    async function loadTagCandidates() {
+        try {
+            const res = await fetch('/api/tags');
+            const tags = await res.json();
+            tagInput.setCandidates(tags.map((tag) => tag.name));   // 已有标签作为候选
+        } catch (err) {
+            // 候选加载失败不影响手动输入
+        }
+    }
+
+    loadTagCandidates();
+
     // 用 DOM 接口插入选项，textContent 自动转义，不用手写 escapeHtml
     async function loadCategories() {
         const res = await fetch('/api/categories');
