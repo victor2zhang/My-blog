@@ -24,6 +24,25 @@
 
     const id = location.pathname.split('/')[2];
 
+    // 本地草稿：跳去管理标签/分类再回来，内容不会丢
+    const createEditorDraft = /** @type {any} */ (window).createEditorDraft;
+    const draft = createEditorDraft(
+        'edit:' + id,
+        () => ({
+            title: titleInput.value,
+            body: bodyInput.value,
+            category: categorySelect.value,
+            tags: tagInput.getTags(),
+        }),
+        (data) => {
+            titleInput.value = data.title || '';
+            bodyInput.value = data.body || '';
+            if (data.category) categorySelect.value = String(data.category);
+            tagInput.setTags(data.tags || []);
+        },
+        form
+    );
+
     // 记住当前选中项：点"编辑分类"跳走后能还原
     let lastCategoryId = '';
 
@@ -70,6 +89,10 @@
         document.title = '编辑：' + post.title;
 
         await loadCategories(post.category_id);
+
+        // 分类选项就绪后再恢复本地草稿，否则选中值会被清掉
+        draft.restoreIfAny();
+        draft.watch([titleInput, bodyInput, categorySelect, form]);
     }
 
          form.addEventListener('submit', async (event) => {
@@ -94,6 +117,9 @@
                 errorBox.hidden = false;
                 return;
             }
+
+            // 已经存进数据库了，本地草稿可以清掉
+            draft.clear();
 
             location.href = '/p/' + id;
         } catch (err) {

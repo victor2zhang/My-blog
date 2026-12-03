@@ -190,6 +190,10 @@
             setCandidates(next) {
                 candidates = [...(next || [])];
             },
+            /** 当前已选的标签（用于本地草稿保存） */
+            getTags() {
+                return [...tags];
+            },
         };
     }
 
