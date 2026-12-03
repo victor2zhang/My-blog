@@ -58,6 +58,7 @@ function htmlShell({ title, description, body, canonical, type }) {
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}">
 ${meta}    <link rel="stylesheet" href="/style.css">
+    <script src="/theme.js"></script>
 </head>
 <body>
 ${body}

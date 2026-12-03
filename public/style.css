@@ -22,19 +22,24 @@
     "Noto Serif SC", Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131315;
-    --surface: #1b1b1e;
-    --text: #ececeb;
-    --text-soft: #b8b8b5;
-    --muted: #8e8e90;
-    --border: #2a2a2e;
-    --border-strong: #3a3a40;
-    --accent: #8aa8ff;
-    --accent-soft: #1c2333;
-    --danger: #ff7a70;
-  }
+/* 深色主题：由 <html data-theme="dark"> 切换（theme.js 负责设置） */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #131315;
+  --surface: #1b1b1e;
+  --text: #ececeb;
+  --text-soft: #b8b8b5;
+  --muted: #8e8e90;
+  --border: #2a2a2e;
+  --border-strong: #3a3a40;
+  --accent: #8aa8ff;
+  --accent-soft: #1c2333;
+  --danger: #ff7a70;
+}
+
+html {
+  color-scheme: light;
 }
 
 * {
@@ -294,21 +299,19 @@ a:hover {
   color: #4a45c9;
 }
 
-@media (prefers-color-scheme: dark) {
-  .badge.published {
-    background: #14301c;
-    color: #6fdc8c;
-  }
+html[data-theme="dark"] .badge.published {
+  background: #14301c;
+  color: #6fdc8c;
+}
 
-  .badge.draft {
-    background: #3a2f10;
-    color: #ffcf70;
-  }
+html[data-theme="dark"] .badge.draft {
+  background: #3a2f10;
+  color: #ffcf70;
+}
 
-  .badge.pending {
-    background: #1e2137;
-    color: #a9a6ff;
-  }
+html[data-theme="dark"] .badge.pending {
+  background: #1e2137;
+  color: #a9a6ff;
 }
 
 .draft-badge {
@@ -322,11 +325,9 @@ a:hover {
   font-weight: 550;
 }
 
-@media (prefers-color-scheme: dark) {
-  .draft-badge {
-    background: #3a2f10;
-    color: #ffcf70;
-  }
+html[data-theme="dark"] .draft-badge {
+  background: #3a2f10;
+  color: #ffcf70;
 }
 
 .post-actions {
@@ -499,10 +500,50 @@ button[type="submit"]:active {
   font-size: 0.82rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  .saved-hint {
-    background: #14301c;
-    color: #6fdc8c;
+html[data-theme="dark"] .saved-hint {
+  background: #14301c;
+  color: #6fdc8c;
+}
+
+/* ------------------------------- 主题切换 ------------------------------- */
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 公共页面：自动挂到右上角 */
+.theme-toggle-floating {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  z-index: 60;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 640px) {
+  .theme-toggle-floating {
+    top: 12px;
+    right: 14px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
   }
 }
 
