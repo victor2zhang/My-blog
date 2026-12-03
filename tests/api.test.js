@@ -582,6 +582,69 @@ test('登录后 /admin/pages 返回页面管理页', async () => {
     assert.ok(html.includes('/pages.js'));
 });
 
+test('已发布页面保存草稿：线上仍是旧内容', async () => {
+    // 先建一个已发布页面
+    const created = await fetch(base + '/api/pages', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'slug=revision&title=第一版&body=旧正文&action=publish',
+    });
+    const { id } = await created.json();
+
+    // 改成草稿
+    const saved = await fetch(base + '/api/pages/' + id, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'slug=revision&title=第二版&body=新正文&action=draft',
+    });
+    assert.strictEqual(saved.status, 200);
+
+    // 未登录看到的还是旧内容
+    const live = await (await fetch(base + '/api/pages/revision')).json();
+    assert.strictEqual(live.title, '第一版');
+    assert.strictEqual(live.body, '旧正文');
+    assert.strictEqual(live.has_draft, true);
+
+    // 登录者预览能看到新内容
+    const preview = await (await fetch(base + '/api/pages/revision?preview=1', { headers: { cookie } })).json();
+    assert.strictEqual(preview.title, '第二版');
+    assert.strictEqual(preview.body, '新正文');
+    assert.strictEqual(preview.preview, true);
+});
+
+test('未登录不能看草稿预览', async () => {
+    const res = await fetch(base + '/api/pages/revision?preview=1');
+    assert.strictEqual(res.status, 401);
+});
+
+test('发布后线上内容变成新版，草稿清空', async () => {
+    const pages = await (await fetch(base + '/api/pages?status=all', { headers: { cookie } })).json();
+    const page = pages.find((p) => p.slug === 'revision');
+
+    const res = await fetch(base + '/api/pages/' + page.id, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'slug=revision&title=第二版&body=新正文&action=publish',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const live = await (await fetch(base + '/api/pages/revision')).json();
+    assert.strictEqual(live.title, '第二版');
+    assert.strictEqual(live.has_draft, false);
+});
+
+test('从未发布的页面对外 404', async () => {
+    const created = await fetch(base + '/api/pages', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'slug=never&title=还没发&body=内容&action=draft',
+    });
+    assert.strictEqual(created.status, 201);
+
+    const res = await fetch(base + '/api/pages/never');
+    assert.strictEqual(res.status, 404);
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

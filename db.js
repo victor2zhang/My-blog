@@ -89,6 +89,14 @@ if (ensureColumn('posts', 'published_at', 'TEXT')) {
     console.log('迁移：posts 新增 published_at 列');
 }
 
+if (ensureColumn('pages', 'draft_title', 'TEXT')) {
+    console.log('迁移：pages 新增 draft_title 列');
+}
+
+if (ensureColumn('pages', 'draft_body', 'TEXT')) {
+    console.log('迁移：pages 新增 draft_body 列');
+}
+
 const userRow = db.prepare(`SELECT COUNT(*) AS n FROM users`).get();
 
 if(userRow.n===0){
@@ -258,20 +266,68 @@ function setPostTags(postId,names){
 
 
 // ---------------- 独立页面 ----------------
+//
+// 一张页面可能同时有两份内容：
+//   线上版本：title / body        （status = 'published' 时才对外可见）
+//   待发布草稿：draft_title / draft_body（NULL 表示没有草稿）
+//
+// status = 'draft' 表示这个页面**从未发布过**，对外 404。
+
+function getPageRow(slug) {
+    return db.prepare('SELECT * FROM pages WHERE slug = ?').get(slug);
+}
+
+function getPageRowById(id) {
+    return db.prepare('SELECT * FROM pages WHERE id = ?').get(id);
+}
+
+/** 对外可见的版本（从未发布过的返回 null） */
+function getPublishedPage(slug) {
+    const row = getPageRow(slug);
+    if (!row || row.status !== 'published') return null;
+
+    return {
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        body: row.body,
+        status: 'published',
+        has_draft: row.draft_title !== null,
+    };
+}
+
+/** 预览：有草稿就给草稿内容，没有就给线上内容（需登录调用） */
+function getPagePreview(slug) {
+    const row = getPageRow(slug);
+    if (!row) return null;
+
+    const hasDraft = row.draft_title !== null;
+
+    return {
+        id: row.id,
+        slug: row.slug,
+        title: hasDraft ? row.draft_title : row.title,
+        body: hasDraft ? row.draft_body : row.body,
+        status: row.status,
+        has_draft: hasDraft,
+        preview: hasDraft,
+    };
+}
 
 function listPages(status = 'published') {
-    if (status === 'all') {
-        return db.prepare('SELECT id, slug, title, body, status FROM pages ORDER BY id').all();
-    }
-    return db.prepare('SELECT id, slug, title, body, status FROM pages WHERE status = ? ORDER BY id').all(status);
-}
+    const rows = db.prepare('SELECT * FROM pages ORDER BY id').all();
 
-function getPageBySlug(slug) {
-    return db.prepare('SELECT id, slug, title, body, status FROM pages WHERE slug = ?').get(slug);
-}
-
-function getPageById(id) {
-    return db.prepare('SELECT id, slug, title, body, status FROM pages WHERE id = ?').get(id);
+    return rows
+        .filter((row) => status === 'all' || row.status === status)
+        .map((row) => ({
+            id: row.id,
+            slug: row.slug,
+            title: row.title,
+            body: row.body,
+            status: row.status,
+            has_draft: row.draft_title !== null,
+            draft_title: row.draft_title,
+        }));
 }
 
 function createPage(slug, title, body, status = 'published') {
@@ -280,9 +336,35 @@ function createPage(slug, title, body, status = 'published') {
     return Number(info.lastInsertRowid);
 }
 
-function updatePage(id, slug, title, body, status = 'published') {
-    db.prepare('UPDATE pages SET slug = ?, title = ?, body = ?, status = ? WHERE id = ?')
-        .run(slug, title, body, status, id);
+/** 保存为草稿：已发布的页面不动线上内容，草稿放在旁边 */
+function savePageDraft(id, slug, title, body) {
+    const row = getPageRowById(id);
+    if (!row) return false;
+
+    if (row.status === 'published') {
+        db.prepare('UPDATE pages SET slug = ?, draft_title = ?, draft_body = ? WHERE id = ?')
+            .run(slug, title, body, id);
+    } else {
+        // 从没发布过，直接改自己
+        db.prepare('UPDATE pages SET slug = ?, title = ?, body = ? WHERE id = ?')
+            .run(slug, title, body, id);
+    }
+
+    return true;
+}
+
+/** 发布：把当前编辑的内容变成正式内容，并清掉草稿 */
+function publishPage(id, slug, title, body) {
+    if (!getPageRowById(id)) return false;
+
+    db.prepare(`
+        UPDATE pages
+        SET slug = ?, title = ?, body = ?, status = 'published',
+            draft_title = NULL, draft_body = NULL
+        WHERE id = ?
+    `).run(slug, title, body, id);
+
+    return true;
 }
 
 function deletePage(id) {
@@ -335,7 +417,8 @@ module.exports = {
     listPosts, createPost, getPostById, updatePost, deletePost,
     listCategories, getCategoryById, createCategory, deleteCategory,
     listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
-    listPages, getPageBySlug, getPageById, createPage, updatePage, deletePage,
+    listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
+    createPage, savePageDraft, publishPage, deletePage,
     getAllSettings, getSetting, setSetting,
     findUserByUserName, createUser, getUserById,
 };

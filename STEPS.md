@@ -374,6 +374,62 @@ form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 | 5 | 点编辑，改成草稿 | 列表徽章变黄；未登录访问 `/links` 变 404 |
 | 6 | 点删除 | 确认后消失 |
 
+## 2C 补充：页面的"线上版本 + 待发布草稿" ✅
+
+### 问题
+
+原来的模型只有 `status` 一个字段：把已发布页面改成 `draft`，整页就下线了——**访问者看到 404**，而不是上一版内容。
+
+### 新模型
+
+一张页面可以同时存在两份内容：
+
+| 字段 | 含义 |
+|---|---|
+| `title` / `body` | **线上版本**（谁都能看） |
+| `draft_title` / `draft_body` | **待发布草稿**（NULL = 没有草稿） |
+| `status` | `published` = 有过线上版本；`draft` = 从未发布 |
+
+### 行为
+
+| 操作 | 结果 |
+|---|---|
+| 已发布页面「保存草稿」 | 线上内容不变，草稿存到 `draft_*` |
+| 「保存并发布」 | 草稿内容覆盖线上，清空 `draft_*` |
+| 游客访问 | 永远看到线上版本（HTTP 200） |
+| 作者访问 `?preview=1` | 看到待发布草稿 |
+| 从未发布过的页面 | 游客 404，作者可预览 |
+
+### 接口
+
+```js
+GET /api/pages/:slug            // 线上版本 + has_draft
+GET /api/pages/:slug?preview=1  // 需登录：草稿优先
+POST /api/pages/:id             // action=draft | publish
+```
+
+### 前端按钮
+
+表单底部两个按钮，用 `name="action"` 区分：
+
+```html
+<button type="submit" name="action" value="draft">保存草稿</button>
+<button type="submit" name="action" value="publish">保存并发布</button>
+```
+
+点哪个，`FormData` 里就是哪个值——**不需要额外 JS**。
+
+读取方式：
+
+```js
+const submitter = event.submitter;
+const action = submitter && submitter.value === 'draft' ? 'draft' : 'publish';
+```
+
+### 首页与文章为什么还是老模型
+
+文章目前是"草稿 = 下线"。要不要改成同样的"线上 + 草稿"模型，等做文章编辑体验时再定。
+
 ## 2D：站点设置 ⬜
 
 ---

@@ -8,7 +8,6 @@
 
     const slugInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="slug"]'));
     const titleInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="title"]'));
-    const statusSelect = /** @type {HTMLSelectElement} */ (form.querySelector('select[name="status"]'));
     const bodyInput = /** @type {HTMLTextAreaElement} */ (form.querySelector('textarea[name="body"]'));
 
     // null = 新建；有值 = 正在编辑那一条
@@ -25,22 +24,28 @@
         errorBox.hidden = false;
     }
 
+    function statusBadge(page) {
+        if (page.status === 'draft') return '<span class="badge draft">草稿 · 未发布</span>';
+        if (page.has_draft) return '<span class="badge pending">已发布 · 有改动</span>';
+        return '<span class="badge published">已发布</span>';
+    }
+
     /* ------------------------------ 列表 ------------------------------ */
 
     function renderRow(page) {
-        const badge = page.status === 'draft'
-            ? '<span class="badge draft">草稿</span>'
-            : '<span class="badge published">已发布</span>';
-
         const href = '/' + encodeURIComponent(page.slug);
+        const previewLink = page.has_draft
+            ? `<a href="${href}?preview=1" target="_blank">预览草稿</a>`
+            : '';
 
         return `
             <tr data-id="${page.id}">
-                <td>${badge}</td>
-                <td><a href="${href}">/${escapeHtml(page.slug)}</a></td>
+                <td>${statusBadge(page)}</td>
+                <td><a href="${href}" target="_blank">/${escapeHtml(page.slug)}</a></td>
                 <td>${escapeHtml(page.title)}</td>
                 <td class="actions">
                     <button type="button" class="edit">编辑</button>
+                    ${previewLink}
                     <button type="button" class="link-danger delete">删除</button>
                 </td>
             </tr>
@@ -76,14 +81,21 @@
     /* ------------------------------ 编辑表单 ------------------------------ */
 
     /** @param {any} page 传 null 表示新建 */
-    function openForm(page) {
+    async function openForm(page) {
         editingId = page ? page.id : null;
         formTitle.textContent = page ? '编辑页面' : '新建页面';
 
-        slugInput.value = page ? page.slug : '';
-        titleInput.value = page ? page.title : '';
-        bodyInput.value = page ? page.body : '';
-        statusSelect.value = page ? page.status : 'published';
+        let content = { slug: '', title: '', body: '' };
+
+        if (page) {
+            // 用预览接口拿"当前可编辑的内容"（有草稿就是草稿）
+            const res = await fetch('/api/pages/' + encodeURIComponent(page.slug) + '?preview=1');
+            if (res.ok) content = await res.json();
+        }
+
+        slugInput.value = content.slug || (page ? page.slug : '');
+        titleInput.value = content.title || '';
+        bodyInput.value = content.body || '';
 
         form.hidden = false;
         slugInput.focus();
@@ -102,6 +114,10 @@
         event.preventDefault();
         errorBox.hidden = true;
 
+        // 点的是"保存草稿"还是"保存并发布"，由按钮的 value 决定
+        const submitter = /** @type {HTMLButtonElement|undefined} */ (event.submitter);
+        const action = submitter && submitter.value === 'draft' ? 'draft' : 'publish';
+
         const url = editingId ? '/api/pages/' + editingId : '/api/pages';
 
         const res = await fetch(url, {
@@ -110,7 +126,7 @@
                 slug: slugInput.value.trim(),
                 title: titleInput.value.trim(),
                 body: bodyInput.value,
-                status: statusSelect.value,
+                action,
             }),
         });
 

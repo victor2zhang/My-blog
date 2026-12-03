@@ -4,7 +4,8 @@ const path = require('node:path');
 const { listPosts, createPost, getPostById, findUserByUserName, getUserById, updatePost, deletePost,
         listCategories, createCategory,
         listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
-        listPages, getPageBySlug, getPageById, createPage, updatePage, deletePage,
+        listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
+        createPage, savePageDraft, publishPage, deletePage,
         getAllSettings, setSetting } = require('./db.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
@@ -358,10 +359,21 @@ const server = http.createServer((req, res) =>{
 
     if (req.method === 'GET' && pathname.startsWith('/api/pages/')) {
         const slug = decodeURIComponent((pathname.split('/')[3] || '').trim());
-        const page = getPageBySlug(slug);
+        const preview = new URLSearchParams(req.url.split('?')[1] || '').get('preview') === '1';
 
+        // ?preview=1：给登录者看"待发布草稿"（没有草稿就是线上内容）
+        if (preview) {
+            if (!user) return json(res, 401, { error: '请先登录' });
+
+            const data = getPagePreview(slug);
+            if (!data) return json(res, 404, { error: '页面不存在' });
+
+            return json(res, 200, data);
+        }
+
+        // 默认只给线上版本；从未发布过的页面 404
+        const page = getPublishedPage(slug);
         if (!page) return json(res, 404, { error: '页面不存在' });
-        if (page.status !== 'published' && !user) return json(res, 404, { error: '页面不存在' });
 
         return json(res, 200, page);
     }
@@ -377,14 +389,14 @@ const server = http.createServer((req, res) =>{
             const slug = (form.get('slug') || '').trim();
             const title = (form.get('title') || '').trim();
             const body = (form.get('body') || '').trim();
-            const status = form.get('status') === 'draft' ? 'draft' : 'published';
+            const action = form.get('action') === 'draft' ? 'draft' : 'publish';
 
             if (!slug || !title) return json(res, 400, { error: '地址和标题都不能为空' });
             if (slug.includes('/')) return json(res, 400, { error: '地址里不能有斜杠' });
-            if (getPageBySlug(slug)) return json(res, 409, { error: '这个地址已经被占用了' });
+            if (getPageRow(slug)) return json(res, 409, { error: '这个地址已经被占用了' });
 
-            const id = createPage(slug, title, body, status);
-            json(res, 201, { id, slug });
+            const id = createPage(slug, title, body, action === 'draft' ? 'draft' : 'published');
+            json(res, 201, { id, slug, status: action === 'draft' ? 'draft' : 'published' });
         });
         return;
     }
@@ -394,7 +406,7 @@ const server = http.createServer((req, res) =>{
         if (!user) return json(res, 401, { error: '请先登录' });
 
         const id = Number(pageMatch[1]);
-        if (!getPageById(id)) return json(res, 404, { error: '页面不存在' });
+        if (!getPageRowById(id)) return json(res, 404, { error: '页面不存在' });
 
         if (req.method === 'DELETE') {
             deletePage(id);
@@ -409,15 +421,20 @@ const server = http.createServer((req, res) =>{
             const slug = (form.get('slug') || '').trim();
             const title = (form.get('title') || '').trim();
             const body = (form.get('body') || '').trim();
-            const status = form.get('status') === 'draft' ? 'draft' : 'published';
+            const action = form.get('action') === 'draft' ? 'draft' : 'publish';
 
             if (!slug || !title) return json(res, 400, { error: '地址和标题都不能为空' });
 
-            const owner = getPageBySlug(slug);
+            const owner = getPageRow(slug);
             if (owner && Number(owner.id) !== id) return json(res, 409, { error: '这个地址已经被占用了' });
 
-            updatePage(id, slug, title, body, status);
-            json(res, 200, { ok: true });
+            if (action === 'draft') {
+                savePageDraft(id, slug, title, body);
+            } else {
+                publishPage(id, slug, title, body);
+            }
+
+            json(res, 200, { ok: true, action });
         });
         return;
     }
@@ -425,8 +442,8 @@ const server = http.createServer((req, res) =>{
     // 形如 /about 的地址：查 pages 表，有就发页面壳
     const maybeSlug = pathname.replace(/^\/+/, '');
     if (req.method === 'GET' && maybeSlug && !maybeSlug.includes('/')) {
-        const page = getPageBySlug(maybeSlug);
-        if (page && (page.status === 'published' || user)) {
+        // 已发布的页面谁都能看；未发布的只有登录者能打开（预览）
+        if (getPublishedPage(maybeSlug) || (user && getPageRow(maybeSlug))) {
             return serverStatic(res, '/page.html');
         }
     }

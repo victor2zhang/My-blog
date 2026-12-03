@@ -49,22 +49,14 @@
         </p>
 
         <p>
-            <label>状态<br>
-                <select name="status">
-                    <option value="published">发布</option>
-                    <option value="draft">草稿</option>
-                </select>
-            </label>
-        </p>
-
-        <p>
             <label>正文<br>
                 <textarea name="body" rows="10"></textarea>
             </label>
         </p>
 
         <div class="form-actions">
-            <button type="submit">保存</button>
+            <button type="submit" name="action" value="draft" class="button-secondary">保存草稿</button>
+            <button type="submit" name="action" value="publish">保存并发布</button>
             <button type="button" id="cancel-edit" class="link-button">取消</button>
         </div>
     </form>

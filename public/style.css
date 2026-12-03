@@ -453,6 +453,11 @@ button[type="submit"]:active {
   color: #8a5b00;
 }
 
+.badge.pending {
+  background: #eceeff;
+  color: #4a45c9;
+}
+
 @media (prefers-color-scheme: dark) {
   .badge.published {
     background: #14301c;
@@ -463,6 +468,22 @@ button[type="submit"]:active {
     background: #3a2f10;
     color: #ffcf70;
   }
+
+  .badge.pending {
+    background: #1e2137;
+    color: #a9a6ff;
+  }
+}
+
+.form-actions .button-secondary {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.form-actions .button-secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .admin-create {
