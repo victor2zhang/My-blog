@@ -1,6 +1,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         savePostDraft, publishPost, deletePost,
         findUserByUserName, getUserById,
@@ -8,12 +9,17 @@ const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
         listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
         createPage, savePageDraft, publishPage, deletePage,
-        getAllSettings, setSetting } = require('./db.js');
+        getAllSettings, setSetting,
+        listMedia, getMediaById, createMedia, deleteMedia } = require('./db.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
 
 const PUBLIC_DIR = path.join(__dirname,'public');
+const UPLOAD_DIR = path.join(PUBLIC_DIR, 'uploads');
+
+// 上传目录不存在就建一个（幂等）
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const MIME={
     '.html':'text/html;charset=utf-8',
@@ -155,6 +161,10 @@ const server = http.createServer((req, res) =>{
 
     if(req.method === 'GET' && pathname ==='/admin/settings'){
         return serverStatic(res, '/settings.html');
+    }
+
+    if(req.method === 'GET' && pathname ==='/admin/media'){
+        return serverStatic(res, '/media.html');
     }
 
     if(req.method ==='GET' && pathname ==='/new'){
@@ -480,6 +490,79 @@ const server = http.createServer((req, res) =>{
         if (getPublishedPage(maybeSlug) || (user && getPageRow(maybeSlug))) {
             return serverStatic(res, '/page.html');
         }
+    }
+
+
+    // ---------------- 媒体 ----------------
+
+    if (req.method === 'GET' && pathname === '/api/media') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+        return json(res, 200, listMedia());
+    }
+
+    // 上传：请求体就是文件的原始字节（不是 multipart）
+    if (req.method === 'POST' && pathname === '/api/media') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        const originalName = new URLSearchParams(req.url.split('?')[1] || '').get('name') || 'upload';
+        const ext = path.extname(originalName).toLowerCase();
+
+        const ALLOWED = {
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.gif': 'image/gif',
+            '.webp': 'image/webp',
+        };
+
+        const mime = ALLOWED[ext];
+        if (!mime) return json(res, 400, { error: '只支持 png / jpg / gif / webp' });
+
+        const MAX = 5 * 1024 * 1024;
+        /** @type {Buffer[]} */
+        const chunks = [];
+        let size = 0;
+        let tooBig = false;
+
+        req.on('data', (chunk) => {
+            size += chunk.length;
+            if (size > MAX) {
+                tooBig = true;
+                return;
+            }
+            chunks.push(chunk);
+        });
+
+        req.on('end', () => {
+            if (tooBig) return json(res, 413, { error: '文件太大了（最多 5MB）' });
+
+            // 文件名由服务端生成，用户没法控制路径
+            const filename = crypto.randomUUID() + ext;
+            fs.writeFileSync(path.join(UPLOAD_DIR, filename), Buffer.concat(chunks));
+
+            const id = createMedia(filename, originalName, mime, size);
+            json(res, 201, { id, url: '/uploads/' + filename, size, name: originalName });
+        });
+
+        return;
+    }
+
+    const mediaMatch = pathname.match(/^\/api\/media\/(\d+)$/);
+    if (mediaMatch && req.method === 'DELETE') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        const id = Number(mediaMatch[1]);
+        const row = getMediaById(id);
+        if (!row) return json(res, 404, { error: '文件不存在' });
+
+        try {
+            fs.unlinkSync(path.join(UPLOAD_DIR, String(row.filename)));
+        } catch (err) {
+            // 文件可能已经不在了，忽略
+        }
+
+        deleteMedia(id);
+        return json(res, 200, { ok: true });
     }
 
 

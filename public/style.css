@@ -611,6 +611,83 @@ button[type="submit"]:active {
   }
 }
 
+/* -------------------------------- 媒体库 -------------------------------- */
+
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.media-item {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.media-item img {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  background: var(--accent-soft);
+}
+
+.media-item figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 4px;
+  font-size: 0.8rem;
+  color: var(--text-soft);
+}
+
+.media-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-size {
+  flex: none;
+  color: var(--muted);
+}
+
+.media-actions {
+  display: flex;
+  gap: 14px;
+  padding: 4px 10px 10px;
+}
+
+.media-actions .copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.media-hint,
+.media-empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* 正文里的图片 */
+.post-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 20px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
 /* ------------------------------- 提示信息 ------------------------------- */
 
 #error {

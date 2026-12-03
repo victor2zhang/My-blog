@@ -25,7 +25,7 @@
 
         document.title = page.title;
         titleEl.textContent = page.title;
-        bodyEl.textContent = page.body;
+        /** @type {any} */ (window).renderContent(bodyEl, page.body);
 
         if (page.preview) {
             // 正在看"待发布的修改"，线上版本还是旧的

@@ -59,6 +59,17 @@ db.exec(`
     )
     `);
 
+db.exec(`
+    CREATE TABLE IF NOT EXISTS media(
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        filename      TEXT NOT NULL UNIQUE,
+        original_name TEXT NOT NULL,
+        mime          TEXT NOT NULL,
+        size          INTEGER NOT NULL,
+        created_at    TEXT NOT NULL
+    )
+    `);
+
 db.exec('PRAGMA foreign_keys = ON');
 
 /**
@@ -505,6 +516,31 @@ if (db.prepare('SELECT COUNT(*) AS n FROM settings').get().n === 0) {
     console.log('已写入默认站点设置');
 }
 
+// ---------------- 媒体 ----------------
+
+function listMedia() {
+    return db.prepare('SELECT * FROM media ORDER BY id DESC').all();
+}
+
+function getMediaById(id) {
+    return db.prepare('SELECT * FROM media WHERE id = ?').get(id);
+}
+
+function createMedia(filename, originalName, mime, size) {
+    const info = db.prepare(`
+        INSERT INTO media(filename, original_name, mime, size, created_at)
+        VALUES (?, ?, ?, ?, ?)
+    `).run(filename, originalName, mime, size, new Date().toISOString());
+
+    return Number(info.lastInsertRowid);
+}
+
+function deleteMedia(id) {
+    db.prepare('DELETE FROM media WHERE id = ?').run(id);
+}
+
+// ---------------- 用户 ----------------
+
 function findUserByUserName(username){
     return db.prepare('SELECT * FROM users WHERE username = ?').get(username);
 }
@@ -525,5 +561,6 @@ module.exports = {
     listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
     createPage, savePageDraft, publishPage, deletePage,
     getAllSettings, getSetting, setSetting,
+    listMedia, getMediaById, createMedia, deleteMedia,
     findUserByUserName, createUser, getUserById,
 };

@@ -224,7 +224,7 @@ function setSetting(key, value) {
 
 ---
 
-# 第 2 期：后台工作台（进行中）
+# 第 2 期：后台工作台（已完成）
 
 > 目标：把标签、草稿、页面、设置这些"只有 API 没有界面"的功能接上入口。
 > **决定**：先用现有原生写法做四个管理页，跑通再考虑是否上 React。
@@ -554,6 +554,99 @@ meta.setAttribute('content', settings.site_description);
 **后台四个入口现在全通：文章 / 标签 / 页面 / 设置。**
 
 测试：45 → 60 个。
+
+---
+
+# 第 3 期：媒体库（进行中）
+
+## 3A：上传、列表、删除 + 正文图片 ✅
+
+### 架构上的三个决定
+
+**① 不引入 Express / multer**
+
+上传的难点是解析 `multipart/form-data`。但浏览器可以**直接发文件原始字节**：
+
+```js
+fetch('/api/media?name=' + file.name, { method: 'POST', body: file });
+```
+
+`File` 就是 `Blob`，`fetch` 直接把它当请求体发出去。服务端只要把 `req` 的字节写进文件即可——**整个 multipart 解析问题绕过去了**。
+
+| 方案 | 代价 |
+|---|---|
+| multipart + multer | 引入依赖 + 学它的 API |
+| **原始字节（现方案）** | 不是标准表单上传，但我们两端都自己写，没问题 |
+
+**② 上传目录就是静态目录**
+
+文件存进 `public/uploads/`，静态服务自动能访问 `/uploads/xxx.png`——**不需要额外写下载路由**。
+
+**③ 文件名由服务端生成**
+
+```js
+const filename = crypto.randomUUID() + ext;
+```
+
+用户提供的 `name` 只用来取扩展名和显示，**绝不参与路径拼接**——这是防路径穿越的根本办法。
+
+### 关键代码
+
+**上传（`server.js`）**
+
+```js
+const ext = path.extname(originalName).toLowerCase();
+const ALLOWED = { '.png': 'image/png', '.jpg': 'image/jpeg', ... };
+const mime = ALLOWED[ext];
+if (!mime) return json(res, 400, { error: '只支持 png / jpg / gif / webp' });
+
+const chunks = [];
+let size = 0;
+req.on('data', (chunk) => {
+    size += chunk.length;
+    if (size > 5 * 1024 * 1024) { tooBig = true; return; }
+    chunks.push(chunk);
+});
+req.on('end', () => {
+    fs.writeFileSync(path.join(UPLOAD_DIR, filename), Buffer.concat(chunks));
+    const id = createMedia(filename, originalName, mime, size);
+    json(res, 201, { id, url: '/uploads/' + filename });
+});
+```
+
+**为什么先攒在内存再写盘**：5MB 上限下内存占用可控，代码比流式简单得多。真要传大文件再改成流式。
+
+**正文渲染（`public/content.js`）**
+
+正文是纯文本，用最小 Markdown 子集渲染图片：
+
+```js
+const IMAGE_PATTERN = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
+```
+
+**关键：不用 `innerHTML` 拼字符串**，而是用 `document.createTextNode` 和 `document.createElement('img')` 一个个插进去——**天然免疫 XSS**，不需要再做转义。
+
+### 安全清单
+
+| 风险 | 防护 |
+|---|---|
+| 上传可执行文件 | 扩展名白名单，只认图片 |
+| 路径穿越 | 文件名服务端生成（UUID），用户输入不拼路径 |
+| 撑爆磁盘 | 单文件 5MB 上限 |
+| SVG 携带脚本 | **直接不支持 SVG** |
+| 未授权上传 | 接口强制登录 |
+
+### 验收
+
+| # | 做什么 | 应该看到 |
+|---|---|---|
+| 1 | 未登录访问 `/api/media` | 401 |
+| 2 | 登录后 `/admin/media` | 上传框 + 空网格 |
+| 3 | 传一张 png | 出现缩略图 |
+| 4 | 点「复制片段」 | 剪贴板拿到 `![name](/uploads/xxx.png)` |
+| 5 | 把片段贴进文章正文 | 详情页真的显示图片 |
+| 6 | 传 `.exe` | 提示只支持图片 |
+| 7 | 删除图片 | 文件也没了（再访问 404） |
 
 ---
 

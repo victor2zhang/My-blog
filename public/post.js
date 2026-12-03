@@ -15,7 +15,7 @@
 
         document.title = post.title +'.我的博客';
         titleEl.textContent = post.title;
-        bodyEl.textContent = post.body;
+        /** @type {any} */ (window).renderContent(bodyEl, post.body);
 
         // 草稿提示
         if (post.preview) {

@@ -6,3 +6,7 @@ data/
 *.db-wal
 .DS_Store
 Thumbs.db
+
+# 上传的图片不进版本库
+public/uploads/
+

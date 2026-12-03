@@ -707,6 +707,81 @@ test('登录后 /admin/settings 返回设置页', async () => {
     assert.ok(html.includes('/settings.js'));
 });
 
+/* -------------------------------- 媒体库 -------------------------------- */
+
+// 1x1 透明 PNG
+const PNG_BYTES = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+);
+
+let mediaId = 0;
+let mediaUrl = '';
+
+test('未登录不能访问媒体库', async () => {
+    assert.strictEqual((await fetch(base + '/api/media')).status, 401);
+
+    const upload = await fetch(base + '/api/media?name=a.png', { method: 'POST', body: PNG_BYTES });
+    assert.strictEqual(upload.status, 401);
+});
+
+test('未登录访问 /admin/media 跳转登录页', async () => {
+    const res = await fetch(base + '/admin/media', { redirect: 'manual' });
+    assert.strictEqual(res.status, 303);
+});
+
+test('登录后 /admin/media 返回媒体页', async () => {
+    const res = await fetch(base + '/admin/media', { headers: { cookie }, redirect: 'manual' });
+    assert.strictEqual(res.status, 200);
+
+    const html = await res.text();
+    assert.ok(html.includes('media-grid'));
+    assert.ok(html.includes('/media.js'));
+});
+
+test('可以上传图片并直接访问', async () => {
+    const res = await fetch(base + '/api/media?name=test.png', {
+        method: 'POST',
+        headers: { cookie },
+        body: PNG_BYTES,
+    });
+    assert.strictEqual(res.status, 201);
+
+    const data = await res.json();
+    assert.ok(data.url.startsWith('/uploads/'), '应该返回 /uploads/ 开头的地址');
+
+    mediaId = data.id;
+    mediaUrl = data.url;
+
+    const file = await fetch(base + mediaUrl);
+    assert.strictEqual(file.status, 200);
+});
+
+test('不支持的文件类型被拒绝', async () => {
+    const res = await fetch(base + '/api/media?name=evil.exe', {
+        method: 'POST',
+        headers: { cookie },
+        body: Buffer.from('MZ'),
+    });
+    assert.strictEqual(res.status, 400);
+});
+
+test('媒体列表里有刚上传的文件', async () => {
+    const list = await (await fetch(base + '/api/media', { headers: { cookie } })).json();
+    assert.ok(list.some((m) => m.id === mediaId));
+});
+
+test('可以删除媒体，文件同时消失', async () => {
+    const res = await fetch(base + '/api/media/' + mediaId, {
+        method: 'DELETE',
+        headers: { cookie },
+    });
+    assert.strictEqual(res.status, 200);
+
+    const file = await fetch(base + mediaUrl);
+    assert.strictEqual(file.status, 404);
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 
