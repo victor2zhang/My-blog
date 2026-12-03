@@ -166,7 +166,8 @@ const server = http.createServer((req, res) =>{
                 return;
             }
 
-            updatePost(id,title,content, form.get('category') ? Number(form.get('category')) : null);
+            updatePost(id,title,content, form.get('category') ? Number(form.get('category')) : null,
+                       form.get('status') === 'draft' ? 'draft' : 'published');
             setPostTags(id, parseTags(form.get('tags')));
             json(res,200,{ok:true});
 
@@ -178,7 +179,12 @@ const server = http.createServer((req, res) =>{
     }
 
     if(req.method === 'GET' && pathname === '/api/posts'){
-        return json(res,200,listPosts());
+        // 默认只给已发布；登录后用 ?status=all / ?status=draft 才能看草稿
+        const wanted = new URLSearchParams(req.url.split('?')[1] || '').get('status');
+        const allowed = ['published', 'draft', 'all'];
+        const status = wanted && user && allowed.includes(wanted) ? wanted : 'published';
+
+        return json(res,200,listPosts(status));
     }
 
     // 新建文章（需登录）
@@ -199,9 +205,11 @@ const server = http.createServer((req, res) =>{
             }
 
             const categoryId = form.get('category') ? Number(form.get('category')) : null;
-            const id = createPost(title, content, categoryId);
+            const status = form.get('status') === 'draft' ? 'draft' : 'published';
+
+            const id = createPost(title, content, categoryId, status);
             setPostTags(id, parseTags(form.get('tags')));
-            json(res, 201, { id });
+            json(res, 201, { id, status });
         });
         return;
     }
@@ -210,6 +218,9 @@ const server = http.createServer((req, res) =>{
         const id = Number(pathname.split('/')[3]);
         const post = getPostById(id);
         if(!post) return json(res,404,{error:'文章不存在！'});
+
+        // 草稿只有登录的人能看
+        if(post.status !== 'published' && !user) return json(res,404,{error:'文章不存在！'});
 
         // 附上标签名数组（getPostById 的返回类型是数据库行，这里补一个字段）
         return json(res,200, /** @type {any} */ ({ ...post, tags: getTagsByPost(id).map((t) => t.name) }));

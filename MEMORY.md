@@ -78,7 +78,7 @@
 ## 数据模型
 
 ```
-posts:       id, title, body, category_id
+posts:       id, title, body, category_id, status(draft|published), published_at
 categories:  id, name
 tags:        id, name
 post_tags:   post_id, tag_id（复合主键）

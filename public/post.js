@@ -16,6 +16,14 @@
         titleEl.textContent = post.title;
         bodyEl.textContent = post.body;
 
+        // 草稿提示（只有登录的人能看到草稿）
+        if (post.status === 'draft') {
+            const badge = document.createElement('p');
+            badge.className = 'draft-badge';
+            badge.textContent = '草稿 · 只有你能看到';
+            document.body.insertBefore(badge, titleEl);
+        }
+
         const tagsEl = document.getElementById('post-tags');
         tagsEl.textContent = (post.tags || []).map((t) => '#' + t).join('  ');
 

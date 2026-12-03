@@ -5,6 +5,7 @@
     const titleInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="title"]'));
     const bodyInput = /** @type {HTMLTextAreaElement} */ (form.querySelector('textarea[name="body"]'));
     const categorySelect = /** @type {HTMLSelectElement} */ (document.getElementById('category-select'));
+    const statusSelect = /** @type {HTMLSelectElement} */ (document.getElementById('status-select'));
 
     // 标签输入控件（tag-input.js 提供的全局函数）
     const createTagInput = /** @type {any} */ (window).createTagInput;
@@ -46,6 +47,7 @@
         titleInput.value = post.title;      // 预填
         bodyInput.value = post.body;
         tagInput.setTags(post.tags || []);
+        statusSelect.value = post.status || 'published';
         document.title = '编辑：' + post.title;
 
         await loadCategories(post.category_id);

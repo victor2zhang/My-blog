@@ -121,11 +121,49 @@ function setPostTags(postId, names) {
 
 **真实值放在隐藏的 `<input name="tags">` 里**，用英文逗号连接，服务端再统一切分。
 
-## 1C：草稿与发布 ⬜
+## 1C：草稿与发布 ✅
 
-- `posts` 加 `status`（draft/published）、`published_at`
-- 列表默认只返回已发布
-- 后台能看到草稿
+### 做了什么
+
+| 层 | 改动 |
+|---|---|
+| 数据库 | `posts` 加 `status`（默认 published）、`published_at`；老文章自动补发布时间 |
+| 数据层 | `listPosts(status)` 支持 `published`/`draft`/`all`；`createPost`/`updatePost` 接收状态 |
+| 接口 | `GET /api/posts` 默认只给已发布；登录后可用 `?status=all` 看草稿；草稿详情只有登录者能读 |
+| 前端 | 发布/编辑页有「状态」下拉；详情页顶部显示草稿提示 |
+| 测试 | 新增 5 个用例，33 → 38 |
+
+### 状态规则
+
+| 场景 | 行为 |
+|---|---|
+| 公开列表 `GET /api/posts` | 只返回 `published` |
+| `GET /api/posts?status=all` | 需登录，否则仍只给已发布 |
+| 未登录读草稿详情 | 返回 404（伪装成"不存在"，不泄露草稿存在） |
+| 登录读草稿详情 | 200 |
+| 首次发布 | 写入 `published_at` |
+| 改回草稿 | `published_at` 清空 |
+| 再次发布 | 重新写入新的发布时间 |
+
+### 迁移写法（加列的通用套路）
+
+```js
+function ensureColumn(table, column, definition) {
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    if (columns.includes(column)) return false;
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    return true;
+}
+```
+
+**以后加任何列都用它**，比每次手写 PRAGMA 检查干净。
+
+### 踩过的坑
+
+| 坑 | 说明 |
+|---|---|
+| `PRAGMA table_info` 结果缓存 | 加完一列后数组就过期了，连续加多列要重新查（所以抽成了函数） |
+| 草稿泄露 | 详情接口必须判断 `status !== 'published' && !user` → 404 |
 
 ## 1D：独立页面 + 站点设置 ⬜
 

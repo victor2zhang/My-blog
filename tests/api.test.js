@@ -381,6 +381,60 @@ test('删文章后，只被它使用的标签会被清掉', async () => {
     assert.ok(!tags.some((t) => t.name === '独一无二的标签'), '没人用的标签应被清掉');
 });
 
+/* ------------------------------ 草稿与发布 ------------------------------ */
+
+let draftId = 0;
+
+test('可以存草稿', async () => {
+    const res = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=我的草稿&body=还没写完&status=draft',
+    });
+    assert.strictEqual(res.status, 201);
+
+    const data = await res.json();
+    assert.strictEqual(data.status, 'draft');
+    draftId = data.id;
+});
+
+test('草稿不出现在公开列表', async () => {
+    const list = await (await fetch(base + '/api/posts')).json();
+    assert.ok(!list.some((p) => p.id === draftId), '公开列表不该有草稿');
+});
+
+test('未登录看不到草稿详情', async () => {
+    const res = await fetch(base + '/api/posts/' + draftId);
+    assert.strictEqual(res.status, 404);
+});
+
+test('登录后能看到草稿', async () => {
+    const res = await fetch(base + '/api/posts/' + draftId, { headers: { cookie } });
+    assert.strictEqual(res.status, 200);
+
+    const post = await res.json();
+    assert.strictEqual(post.status, 'draft');
+
+    const all = await (await fetch(base + '/api/posts?status=all', { headers: { cookie } })).json();
+    assert.ok(all.some((p) => p.id === draftId));
+});
+
+test('发布草稿后出现在公开列表', async () => {
+    const res = await fetch(base + '/api/posts/' + draftId, {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=我的草稿&body=写完了&status=published',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const list = await (await fetch(base + '/api/posts')).json();
+    const post = list.find((p) => p.id === draftId);
+
+    assert.ok(post, '发布后应该出现在公开列表');
+    assert.strictEqual(post.status, 'published');
+    assert.ok(post.published_at, '应该有发布时间');
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

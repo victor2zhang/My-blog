@@ -44,11 +44,32 @@ db.exec(`
 
 db.exec('PRAGMA foreign_keys = ON');
 
-const postColumns = db.prepare('PRAGMA table_info(posts)').all().map((c) => c.name);
+/**
+ * 给表加列（幂等：已经存在就跳过）
+ * @param {string} table
+ * @param {string} column
+ * @param {string} definition
+ */
+function ensureColumn(table, column, definition) {
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    if (columns.includes(column)) return false;
 
-if (!postColumns.includes('category_id')) {
-    db.exec('ALTER TABLE posts ADD COLUMN category_id INTEGER REFERENCES categories(id)');
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    return true;
+}
+
+if (ensureColumn('posts', 'category_id', 'INTEGER REFERENCES categories(id)')) {
     console.log('迁移：posts 新增 category_id 列');
+}
+
+if (ensureColumn('posts', 'status', "TEXT NOT NULL DEFAULT 'published'")) {
+    console.log('迁移：posts 新增 status 列');
+}
+
+if (ensureColumn('posts', 'published_at', 'TEXT')) {
+    // 老文章都是已发布的，补一个发布时间
+    db.exec(`UPDATE posts SET published_at = datetime('now') WHERE status = 'published'`);
+    console.log('迁移：posts 新增 published_at 列');
 }
 
 const userRow = db.prepare(`SELECT COUNT(*) AS n FROM users`).get();
@@ -68,24 +89,56 @@ if(n===0){
     insert.run('第三篇', '这是第三篇文章的正文。');
 }
 
-function listPosts() {
+/**
+ * 文章列表
+ * @param {string} status 'published' | 'draft' | 'all'
+ */
+function listPosts(status = 'published') {
+  if (status === 'all') {
+      return db.prepare(`
+          SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at, c.name AS category
+          FROM posts p
+          LEFT JOIN categories c ON c.id = p.category_id
+          ORDER BY p.id
+      `).all();
+  }
+
   return db.prepare(`
-      SELECT p.id, p.title, p.body, p.category_id, c.name AS category
+      SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at, c.name AS category
       FROM posts p
       LEFT JOIN categories c ON c.id = p.category_id
+      WHERE p.status = ?
       ORDER BY p.id
-  `).all();
+  `).all(status);
 }
 
-function createPost(title,body,categoryId){
-    const info = db.prepare(`INSERT INTO posts(title,body,category_id) VALUES (?,?,?)`)
-        .run(title, body, categoryId ?? null);
+function createPost(title,body,categoryId,status='published'){
+    const info = db.prepare(`
+        INSERT INTO posts(title, body, category_id, status, published_at)
+        VALUES (?, ?, ?, ?, ?)
+    `).run(
+        title,
+        body,
+        categoryId ?? null,
+        status,
+        status === 'published' ? new Date().toISOString() : null
+    );
+
     return Number(info.lastInsertRowid);
 }
 
-function updatePost(id,title,body,categoryId){
-    db.prepare(`UPDATE posts SET title = ?, body = ?, category_id = ? WHERE id = ?`)
-        .run(title, body, categoryId ?? null, id);
+function updatePost(id,title,body,categoryId,status='published'){
+    const current = db.prepare('SELECT status, published_at FROM posts WHERE id = ?').get(id);
+
+    // 第一次发布时记下时间；之后一直沿用；改回草稿则清空
+    const publishedAt = status === 'published'
+        ? (current?.published_at || new Date().toISOString())
+        : null;
+
+    db.prepare(`
+        UPDATE posts SET title = ?, body = ?, category_id = ?, status = ?, published_at = ?
+        WHERE id = ?
+    `).run(title, body, categoryId ?? null, status, publishedAt, id);
 }
 
 function deletePost(id){
@@ -99,7 +152,7 @@ function deletePost(id){
 
 function getPostById(id){
     return db.prepare(`
-        SELECT p.id, p.title, p.body, p.category_id, c.name AS category
+        SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at, c.name AS category
         FROM posts p
         LEFT JOIN categories c ON c.id = p.category_id
         WHERE p.id = ?
