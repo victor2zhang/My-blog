@@ -8,6 +8,7 @@ const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         listCategories, getCategoryById, getCategoryBySlug, setCategorySlug,
         createCategory, renameCategory, deleteCategory,
         listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags, getTagBySlug,
+        getTagSlugByName,
         listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
         createPage, savePageDraft, publishPage, deletePage,
         getAllSettings, setSetting,
@@ -404,7 +405,7 @@ Sitemap: ${siteUrl}/sitemap.xml
 
         /** @type {any} */
         let post = null;
-        /** @type {string[]} */
+        /** @type {{name: string, slug: string}[]} */
         let tags = [];
         let isPreview = false;
 
@@ -412,14 +413,18 @@ Sitemap: ${siteUrl}/sitemap.xml
             const data = getPostPreview(id);
             if (data) {
                 post = data;
-                tags = data.tags || [];
+                // 草稿里只存了标签名，这里补上短名才能做链接
+                tags = /** @type {any[]} */ ((data.tags || []).map((name) => ({
+                    name: String(name),
+                    slug: getTagSlugByName(String(name)),
+                })));
                 isPreview = true;
             }
         }
 
         if (!post) {
             post = getPostById(id);
-            if (post) tags = getTagsByPost(id).map((t) => String(t.name));
+            if (post) tags = /** @type {any[]} */ (getTagsByPost(id));
         }
 
         // 不存在，或者草稿但没登录 → 真实的 404

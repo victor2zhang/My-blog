@@ -809,6 +809,28 @@ a:hover {
   letter-spacing: 0.02em;
 }
 
+/* 分类名是链接：悬停时给一点点反馈，别做成蓝色下划线 */
+a.cat {
+  text-decoration: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+a.cat:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 文章页的标签也是链接 */
+#post-tags a {
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+#post-tags a:hover {
+  color: var(--accent);
+}
+
 .badge {
   display: inline-block;
   padding: 1px 8px;
@@ -1445,6 +1467,26 @@ html[data-theme="dark"] .tok-keyword {
   color: var(--accent);
 }
 
+/* 行内按钮（改名、置顶）做成文字链，不要灰方块 */
+.admin-table .actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.admin-table .actions button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-table .actions .link-danger {
+  color: var(--danger);
+}
+
 .admin-table .actions .edit {
   padding: 0;
   border: 0;
@@ -1516,18 +1558,39 @@ html[data-theme="dark"] .tok-keyword {
 
 .admin-create button {
   padding: 11px 22px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
+  background: var(--accent);
+  color: #fff;
   font: inherit;
   font-size: 0.92rem;
+  font-weight: 550;
   cursor: pointer;
+  transition: filter 0.15s ease;
 }
 
 .admin-create button:hover {
   border-color: var(--accent);
+  color: #fff;
+  filter: brightness(1.08);
+}
+
+/* 「+ 新建页面」这类次要动作：描边按钮，不抢主按钮的位置 */
+.admin-actions button {
+  padding: 9px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: var(--accent);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.admin-actions button:hover {
+  border-color: var(--accent);
 }
 
 /* -------------------------------- 媒体库 -------------------------------- */

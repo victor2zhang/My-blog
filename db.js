@@ -185,7 +185,8 @@ if(n===0){
 function listPosts(status = 'published') {
     const rows = db.prepare(`
         SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at,
-               p.pinned, p.cover, p.summary, p.draft_title, c.name AS category
+               p.pinned, p.cover, p.summary, p.draft_title,
+               c.name AS category, c.slug AS category_slug
         FROM posts p
         LEFT JOIN categories c ON c.id = p.category_id
         ORDER BY p.pinned DESC, p.id
@@ -199,6 +200,7 @@ function listPosts(status = 'published') {
             body: row.body,
             category_id: row.category_id,
             category: row.category,
+            category_slug: row.category_id ? (row.category_slug || 'cat-' + row.category_id) : '',
             status: row.status,
             published_at: row.published_at,
             pinned: Number(row.pinned) === 1,
@@ -243,7 +245,8 @@ function queryPublishedPosts(options = {}) {
 
     const rows = db.prepare(`
         SELECT p.id, p.title, p.body, p.category_id, p.published_at,
-               p.pinned, p.cover, p.summary, c.name AS category
+               p.pinned, p.cover, p.summary,
+               c.name AS category, c.slug AS category_slug
         FROM posts p
         LEFT JOIN categories c ON c.id = p.category_id
         WHERE ${clause}
@@ -259,6 +262,7 @@ function queryPublishedPosts(options = {}) {
             body: row.body,
             category_id: row.category_id,
             category: row.category,
+            category_slug: row.category_id ? (row.category_slug || 'cat-' + row.category_id) : '',
             published_at: row.published_at,
             pinned: Number(row.pinned) === 1,
             cover: row.cover || '',
@@ -557,14 +561,27 @@ function deleteTag(id) {
 }
 
 function getTagsByPost(postId){
-    //查一篇文章的所有标签
-    return db.prepare(`
-            SELECT t.id, t.name
+    //查一篇文章的所有标签（带短名，正文里可以直接做链接）
+    const rows = db.prepare(`
+            SELECT t.id, t.name, t.slug
             FROM tags t
             JOIN post_tags pt ON pt.tag_id = t.id
             WHERE pt.post_id = ?
             ORDER BY t.name
         `).all(postId);
+
+    return rows.map((row) => ({
+        id: Number(row.id),
+        name: String(row.name),
+        slug: row.slug ? String(row.slug) : 'tag-' + row.id,
+    }));
+}
+
+/** 按名字找标签短名（草稿里的标签只有名字） */
+function getTagSlugByName(name) {
+    const row = db.prepare('SELECT id, slug FROM tags WHERE name = ?').get(name);
+    if (!row) return '';
+    return row.slug ? String(row.slug) : 'tag-' + row.id;
 }
 
 function setPostTags(postId,names){
@@ -761,6 +778,7 @@ module.exports = {
     listCategories, getCategoryById, getCategoryBySlug, setCategorySlug,
     createCategory, renameCategory, deleteCategory,
     listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags, getTagBySlug,
+    getTagSlugByName,
     listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
     createPage, savePageDraft, publishPage, deletePage,
     getAllSettings, getSetting, setSetting,

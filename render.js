@@ -82,7 +82,7 @@ function renderPostItems(posts) {
     return posts.map((post) => {
         const date = formatDate(post.published_at);
         const category = post.category
-            ? `<span class="cat">${escapeHtml(post.category)}</span>`
+            ? `<a class="cat" href="/category/${escapeHtml(post.category_slug || '')}">${escapeHtml(post.category)}</a>`
             : '';
         const pending = post.has_draft
             ? '<span class="badge pending">有改动</span>'
@@ -224,7 +224,7 @@ ${adminBar}<header class="list-header">
 /* ----------------------------- 文章详情 ----------------------------- */
 
 /**
- * @param {{ siteTitle: string, post: any, tags: string[], user: any, isPreview?: boolean, siteUrl: string, layout?: string, themeFile?: string }} options
+ * @param {{ siteTitle: string, post: any, tags: {name: string, slug?: string}[], user: any, isPreview?: boolean, siteUrl: string, layout?: string, themeFile?: string }} options
  */
 function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layout, themeFile }) {
     const site = siteTitle || SITE_FALLBACK;
@@ -246,7 +246,11 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
     const date = formatDate(post.published_at);
 
     const tagLine = tags.length
-        ? `<p id="post-tags">${tags.map((t) => '#' + escapeHtml(t)).join('  ')}</p>`
+        ? `<p id="post-tags">${tags
+            .map((tag) => (tag.slug
+                ? `<a href="/tag/${escapeHtml(tag.slug)}">#${escapeHtml(tag.name)}</a>`
+                : `#${escapeHtml(tag.name)}`))
+            .join('  ')}</p>`
         : '';
 
     const summary = post.summary || toPlainText(post.body, 120);
