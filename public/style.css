@@ -1131,6 +1131,57 @@ html[data-theme="dark"] .tok-keyword {
   color: #61afef;
 }
 
+/* ------------------------------- 代码块弹窗 ------------------------------- */
+
+.code-modal {
+  max-width: 780px;
+}
+
+.code-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.code-lang-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: var(--text-soft);
+}
+
+.code-lang-label select {
+  width: auto;
+  margin-top: 0;
+  padding: 6px 34px 6px 10px;
+  font-size: 0.88rem;
+}
+
+#code-input {
+  margin-top: 0;
+  padding: 14px 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  background: var(--surface);
+  resize: vertical;
+}
+
+.code-preview {
+  margin-top: 14px;
+  max-height: 240px;
+  overflow: auto;
+}
+
+.code-preview pre.code-block {
+  margin: 0;
+}
+
 /* ------------------------------- 主题切换 ------------------------------- */
 
 .theme-toggle {

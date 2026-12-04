@@ -67,24 +67,65 @@
         notifyChange();
     }
 
-    /** 插入代码块：默认标 js，语言名选中方便改 */
+    /** 插入代码块：弹窗里选语言、粘代码，不用手打 ``` */
     function insertCodeBlock() {
+        const selected = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+
+        /** @type {any} */ (window).openCodeBlock({
+            code: selected,
+            onInsert: (fenced) => {
+                const start = textarea.selectionStart;
+                const end = textarea.selectionEnd;
+                const needsNewline = start > 0 && textarea.value[start - 1] !== '\n';
+                const snippet = (needsNewline ? '\n' : '') + fenced + '\n';
+
+                textarea.focus();
+                textarea.setRangeText(snippet, start, end, 'end');
+                notifyChange();
+            },
+        });
+    }
+
+    /* --------------------------- 粘贴代码自动包起来 --------------------------- */
+
+    /** 光标前面有几个 ```（奇数 = 已经在代码块里） */
+    function insideFence() {
+        const before = textarea.value.slice(0, textarea.selectionStart);
+        const fences = (before.match(/^```/gm) || []).length;
+        return fences % 2 === 1;
+    }
+
+    /** 粗略判断这段文本是不是代码 */
+    function looksLikeCode(text) {
+        if (text.split('\n').length < 2) return false;
+        if (/^```/m.test(text)) return false;          // 已经带了围栏
+
+        const hints = /(;\s*$|\{\s*$|\}\s*$|=>|\bfunction\b|\bdef\s|\bclass\s|\bimport\b|#include|\bSELECT\b|<[a-z][\w-]*>)/m;
+        if (!hints.test(text)) return false;
+
+        // 中文比例高的多半是文章，不是代码
+        const cjk = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+        return cjk / Math.max(text.length, 1) < 0.15;
+    }
+
+    textarea.addEventListener('paste', (event) => {
+        const clipboard = event.clipboardData;
+        if (!clipboard) return;
+
+        const text = clipboard.getData('text/plain');
+        if (!text || !looksLikeCode(text) || insideFence()) return;
+
+        // 自动包成代码块：不写语言，交给服务端猜
+        event.preventDefault();
+
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;
-        const selected = textarea.value.slice(start, end);
+        const needsNewline = start > 0 && textarea.value[start - 1] !== '\n';
+        const snippet = (needsNewline ? '\n' : '') + '```\n' + text.replace(/\n+$/, '') + '\n```\n';
 
-        const before = start > 0 && textarea.value[start - 1] !== '\n' ? '\n' : '';
-        const lang = 'js';
-        const snippet = before + '```' + lang + '\n' + (selected ? selected + '\n' : '') + '```\n';
-
-        textarea.focus();
         textarea.setRangeText(snippet, start, end, 'end');
-
-        // 选中语言名：想写 python / bash 直接打字覆盖
-        const langStart = start + before.length + 3;
-        textarea.setSelectionRange(langStart, langStart + lang.length);
         notifyChange();
-    }
+    });
 
     function openImagePicker() {
         /** @type {any} */ (window).openMediaPicker((item) => {
