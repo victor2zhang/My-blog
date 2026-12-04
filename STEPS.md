@@ -1950,3 +1950,91 @@ Get-ChildItem : 对路径"...\pip-build-tracker-xxx"的访问被拒绝
 > 谁会用？怎么知道它真的被用了？
 
 答不上来的（比如 RSS 对只看微信的读者），**先不做，或者做了也不继续投入**。
+
+---
+
+# 嵌入视频（`@embed`）
+
+文章里写一行：
+
+```
+@embed https://player.bilibili.com/player.html?bvid=BVxxxx 说明文字
+```
+
+渲染成 16:9 的 iframe，说明文字显示在下方。
+
+## 为什么用白名单
+
+如果允许任意地址变成 iframe，等于**给了任何作者在页面里塞任意网站的能力**——
+钓鱼页、挖矿脚本、伪装成播放器的登录框，全都能干。
+
+所以只认这几个播放器：
+
+```js
+const EMBED_HOSTS = [
+    'player.bilibili.com',
+    'www.youtube.com',
+    'www.youtube-nocookie.com',
+    'player.vimeo.com',
+];
+```
+
+校验必须用 `new URL()` 解析后比对 **hostname**，不能用字符串包含：
+
+```js
+// ❌ 错：player.bilibili.com.evil.com 也能通过
+if (raw.includes('player.bilibili.com')) ...
+
+// ✅ 对：解析出来比域名
+const url = new URL(raw);
+if (!EMBED_HOSTS.includes(url.hostname.toLowerCase())) return '';
+```
+
+**地址不合法时不静默丢弃**，而是渲染一条红色提示，让作者看到"这里没生效"。
+
+## iframe 上的几个属性
+
+```html
+<iframe
+  src="…"
+  title="说明"
+  loading="lazy"
+  referrerpolicy="strict-origin-when-cross-origin"
+  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+  allowfullscreen
+  sandbox="allow-scripts allow-same-origin allow-presentation allow-popups">
+</iframe>
+```
+
+| 属性 | 作用 |
+|---|---|
+| `loading="lazy"` | 滚到视频位置才加载，不拖慢首屏 |
+| `referrerpolicy` | 只发域名，不发完整来源地址 |
+| `sandbox` | 限制播放器能做什么（要 `allow-scripts` 否则播放器跑不起来） |
+| `allowfullscreen` | 允许全屏 |
+
+## 编辑器入口
+
+工具栏的 `▶` 弹窗：
+
+```
+播放器地址  [ https://player.bilibili.com/player.html?bvid=BV... ]
+说明（可选）[ nginx 配置演示                              ]
+           支持：player.bilibili.com、www.youtube.com、player.vimeo.com
+                                        [ 取消 ]  [ 插入 ]
+```
+
+**可以直接粘整段 iframe 代码**——弹窗会把你贴进来的 `<iframe src="...">` 里的地址抠出来。
+
+## 为什么不支持自托管视频
+
+```
+3 分钟 1080p ≈ 100–300 MB
+一个人看完 = 拉 300MB
+10 个人 = 3GB
+```
+
+VPS 带宽通常 1–5Mbps，**一个人看都卡**。而且没有转码——用户传什么格式就发什么格式，
+iPhone 的 HEVC 部分浏览器放不了。
+
+**结论：视频托管在平台（B站 / YouTube），我们只负责嵌进去。**

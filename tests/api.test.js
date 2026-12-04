@@ -1440,6 +1440,32 @@ test('只有 editorial 一套主题了', async () => {
     assert.ok(home.includes('/themes/editorial.css'), '默认用 editorial');
 });
 
+test('嵌入视频：白名单域名渲染成 iframe', async () => {
+    const html = renderMarkdown('@embed https://player.bilibili.com/player.html?bvid=BV1xx 演示');
+
+    assert.ok(html.includes('<figure class="embed">'));
+    assert.ok(html.includes('<iframe'));
+    assert.ok(html.includes('src="https://player.bilibili.com/player.html?bvid=BV1xx"'));
+    assert.ok(html.includes('演示'), '说明文字要保留');
+    assert.ok(html.includes('allowfullscreen'));
+});
+
+test('嵌入视频：非白名单和伪协议被拒绝', async () => {
+    for (const bad of ['https://evil.example.com/x', 'javascript:alert(1)', 'https://player.bilibili.com.evil.com/x']) {
+        const html = renderMarkdown('@embed ' + bad);
+
+        assert.ok(!html.includes('<iframe'), '不该生成 iframe：' + bad);
+        assert.ok(html.includes('embed-error'), '应该给出提示');
+    }
+});
+
+test('编辑器有嵌入视频按钮和脚本', async () => {
+    const page = await (await fetch(base + '/new', { headers: { cookie } })).text();
+
+    assert.ok(page.includes('data-md="embed"'), '工具栏应有嵌入按钮');
+    assert.ok(page.includes('/embed-dialog.js'), '应引入弹窗脚本');
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

@@ -179,6 +179,25 @@ python tools/subset-font.py <原字体> <字符文件> public/fonts/song.woff2
 
 **分类与标签是两种东西**：分类是"归属"（一篇最多一个），标签是"跨分类的标记"（一篇可多个）。
 
+## 嵌入视频
+
+文章里写一行：
+
+```
+@embed https://player.bilibili.com/player.html?bvid=BVxxxx 说明文字
+```
+
+渲染成 16:9 的 iframe。**只有白名单域名会变成 iframe**：
+
+```
+player.bilibili.com   www.youtube.com   www.youtube-nocookie.com   player.vimeo.com
+```
+
+其它地址渲染成一条红色提示（不静默吞掉）。编辑器工具栏的 `▶` 会弹窗帮你拼这一行，
+**可以直接粘整段 iframe 代码**，会自动抠出 `src`。
+
+**为什么不做自托管视频**：一个 3 分钟 1080p ≈ 100–300 MB，VPS 带宽扛不住，而且没有转码。
+
 页面右侧（桌面）有一个**左侧浮层抽屉**：贴边把手 `›`，展开不推挤文章，点空白或 Esc 收起。
 手机（`≤900px`）没有抽屉，用列表上方的 `<details>` 折叠条。
 

@@ -133,6 +133,32 @@
         });
     }
 
+    /* --------------------------- 嵌入视频 --------------------------- */
+
+    /** 插入独立成块的 @embed 行，前后留空行才能被当成块 */
+    function insertEmbed(line) {
+        const value = textarea.value;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+
+        const before = value.slice(0, start);
+        const after = value.slice(end);
+
+        let prefix = '';
+        if (before.length > 0 && !before.endsWith('\n')) prefix = '\n\n';
+        else if (before.length > 0 && !before.endsWith('\n\n')) prefix = '\n';
+
+        const suffix = after.startsWith('\n') ? '\n' : '\n\n';
+
+        textarea.focus();
+        textarea.setRangeText(prefix + line + suffix, start, end, 'end');
+        notifyChange();
+    }
+
+    function openEmbedPicker() {
+        /** @type {any} */ (window).openEmbedDialog((line) => insertEmbed(line));
+    }
+
     /* -------------------------------- 预览 -------------------------------- */
 
     async function togglePreview() {
@@ -179,6 +205,7 @@
         else if (action === 'ul') prefixLines('- ');
         else if (action === 'ol') prefixLines('1. ');
         else if (action === 'image') openImagePicker();
+        else if (action === 'embed') openEmbedPicker();
         else if (action === 'preview') togglePreview();
     });
 })();

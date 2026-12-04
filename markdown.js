@@ -203,6 +203,42 @@ const RE_UL = /^[-*+]\s+/;
 const RE_OL = /^\d+\.\s+/;
 const RE_FENCE = /^```/;
 
+/** 内嵌视频：@embed 地址 [说明] */
+const RE_EMBED = /^@embed\s+(\S+)(?:\s+(.*))?$/;
+
+/**
+ * 允许被 iframe 嵌入的域名白名单
+ *
+ * 只认这几个播放器地址：别的地址即使写成 @embed 也不会变成 iframe，
+ * 否则就等于给了任何人在文章里塞任意页面的能力。
+ */
+const EMBED_HOSTS = [
+    'player.bilibili.com',
+    'www.youtube.com',
+    'www.youtube-nocookie.com',
+    'player.vimeo.com',
+];
+
+/**
+ * 校验内嵌地址
+ * @param {string} raw
+ * @returns {string} 合法就返回规范化地址，否则空串
+ */
+function safeEmbedUrl(raw) {
+    let url;
+
+    try {
+        url = new URL(String(raw || ''));
+    } catch (err) {
+        return '';
+    }
+
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+    if (!EMBED_HOSTS.includes(url.hostname.toLowerCase())) return '';
+
+    return url.toString();
+}
+
 /**
  * @param {string} source
  * @returns {string} HTML
@@ -214,6 +250,32 @@ function renderMarkdown(source) {
 
     while (i < lines.length) {
         const line = lines[i];
+
+        // 内嵌视频：@embed 地址 [说明]
+        const embedMatch = RE_EMBED.exec(line.trim());
+        if (embedMatch) {
+            const src = safeEmbedUrl(embedMatch[1]);
+            const caption = (embedMatch[2] || '').trim();
+            i += 1;
+
+            if (!src) {
+                // 地址不在白名单：明确告诉作者，而不是悄悄吞掉
+                out.push(`<p class="embed-error">不支持的嵌入地址：${escapeHtml(embedMatch[1])}<br><small>只允许 ${EMBED_HOSTS.join('、')}</small></p>`);
+                continue;
+            }
+
+            const captionHtml = caption
+                ? `<figcaption class="embed-caption">${escapeHtml(caption)}</figcaption>`
+                : '';
+
+            out.push(
+                '<figure class="embed">\n' +
+                `<div class="embed-frame"><iframe src="${escapeHtml(src)}" title="${escapeHtml(caption || '嵌入视频')}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"></iframe></div>\n` +
+                captionHtml +
+                '\n</figure>'
+            );
+            continue;
+        }
 
         // 代码块
         if (RE_FENCE.test(line.trim())) {
@@ -343,4 +405,4 @@ function toPlainText(source, max = 0) {
     return text;
 }
 
-module.exports = { renderMarkdown, toPlainText, escapeHtml, safeUrl, highlightCode };
+module.exports = { renderMarkdown, toPlainText, escapeHtml, safeUrl, highlightCode, safeEmbedUrl, EMBED_HOSTS };
