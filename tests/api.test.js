@@ -1591,6 +1591,38 @@ test('内置素材接口列出 public/assets 里的图', async () => {
     }
 });
 
+test('选头图页需要登录，能列出所有 hero 图并能一键换', async () => {
+    const guest = await fetch(base + '/admin/hero', { redirect: 'manual' });
+    assert.strictEqual(guest.status, 302, '未登录应跳登录页');
+    assert.strictEqual(guest.headers.get('location'), '/login');
+
+    const page = await (await fetch(base + '/admin/hero', { headers: { cookie } })).text();
+    assert.ok(page.includes('hero-grid'), '应该有对比网格');
+    assert.ok(page.includes('/assets/hero-girl.jpg'), '应列出当前用的图');
+
+    // 换成另一张
+    const switched = await fetch(base + '/admin/hero', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'hero=' + encodeURIComponent('/assets/hero-anime.jpg'),
+        redirect: 'manual',
+    });
+    assert.strictEqual(switched.status, 302);
+
+    const landing = await (await fetch(base + '/')).text();
+    assert.ok(landing.includes('--hero-image: url("/assets/hero-anime.jpg")'));
+
+    // 非法值不接受
+    await fetch(base + '/admin/hero', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'hero=' + encodeURIComponent('javascript:alert(1)'),
+    });
+
+    const after = await (await fetch(base + '/')).text();
+    assert.ok(!after.includes('javascript:alert(1)'), '非法地址不该写进页面');
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

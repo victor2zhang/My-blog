@@ -288,6 +288,67 @@ function matchListRoute(pathname) {
     return null;
 }
 
+/**
+ * 头图对比页：把 assets 里所有 hero-* 图铺开，点一下就能换上
+ * @param {string} current 当前生效的图片地址
+ * @returns {string}
+ */
+function renderHeroPickerPage(current) {
+    const assetsDir = path.join(PUBLIC_DIR, 'assets');
+    /** @type {string[]} */
+    let files = [];
+
+    try {
+        files = fs.readdirSync(assetsDir).filter((name) => /^hero-.*\.(?:jpe?g|png|webp)$/i.test(name)).sort();
+    } catch (err) {
+        files = [];
+    }
+
+    const cards = files.map((name) => {
+        const url = '/assets/' + name;
+        const active = url === current;
+
+        return `<form class="hero-card${active ? ' is-active' : ''}" method="post" action="/admin/hero">
+    <button type="submit" name="hero" value="${escapeHtml(url)}" class="hero-card-btn" title="用这张">
+        <img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy">
+    </button>
+    <div class="hero-card-meta">
+        <span class="hero-card-name">${escapeHtml(name)}</span>
+        ${active ? '<span class="hero-card-tag">当前</span>' : '<span class="hero-card-tag">用这张</span>'}
+    </div>
+</form>`;
+    }).join('\n');
+
+    return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>选头图</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/theme.js"></script>
+</head>
+<body>
+    <div class="wrap wide">
+        <nav class="admin-nav">
+            <a href="/" target="_blank">← 看封面</a>
+            <span class="divider">/</span>
+            <a href="/admin">文章</a>
+            <a href="/admin/settings">设置</a>
+            <strong>选头图</strong>
+        </nav>
+
+        <h1 class="hero-picker-title">封面大图</h1>
+        <p class="hero-picker-hint">点任意一张就换成它。当前用的是高亮那张。</p>
+
+        <div class="hero-grid">
+${cards || '<p class="empty">assets 里还没有 hero-* 图片</p>'}
+        </div>
+    </div>
+</body>
+</html>`;
+}
+
 const server = http.createServer((req, res) =>{
 
     const pathname = req.url.split('?')[0];
@@ -298,6 +359,36 @@ const server = http.createServer((req, res) =>{
 
     // 站点根地址（给 canonical / og:url / sitemap 用）
     const siteUrl = 'http://' + (req.headers.host || `127.0.0.1:${port}`);
+
+    // 头图对比页：大图铺开，点一下换上（普通表单 POST，不需要 JS）
+    if (pathname === '/admin/hero') {
+        if (!user) {
+            res.writeHead(302, { Location: '/login' });
+            res.end();
+            return;
+        }
+
+        if (req.method === 'GET') {
+            const current = getSetting('site_hero', '') || DEFAULT_HERO;
+            return sendHtml(res, renderHeroPickerPage(current));
+        }
+
+        if (req.method === 'POST') {
+            let raw = '';
+            req.on('data', (chunk) => { raw = raw + chunk; });
+
+            req.on('end', () => {
+                const picked = (new URLSearchParams(raw).get('hero') || '').trim();
+                const ok = /^\/(?:uploads|assets)\/[\w.-]+$/.test(picked);
+
+                if (ok) setSetting('site_hero', picked);
+
+                res.writeHead(302, { Location: '/admin/hero' });
+                res.end();
+            });
+            return;
+        }
+    }
 
     // 封面页：一张图 + 站名 + 入口
     if (req.method === 'GET' && pathname === '/') {
