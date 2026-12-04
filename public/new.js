@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
     const form = /** @type {HTMLFormElement} */ (document.getElementById('post-form'));
     const errorBox = document.getElementById('error');
     const categorySelect = /** @type {HTMLSelectElement} */ (document.getElementById('category-select'));
@@ -34,7 +34,7 @@
 
     coverPick.addEventListener('click', () => {
         /** @type {any} */ (window).openMediaPicker((item) => {
-            const original = '/uploads/' + item.filename;
+            const original = item.url || '/uploads/' + item.filename;
             /** @type {any} */ (window).openCoverCropper(original, (finalUrl) => {
                 renderCover(finalUrl);
             });

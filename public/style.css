@@ -673,6 +673,19 @@ html[data-theme="dark"] .code-copy.is-done {
   text-underline-offset: 3px;
 }
 
+/* 选择器里的分组标题（内置素材 / 媒体库） */
+.picker-group-title {
+  margin: 18px 0 10px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.picker-group-title:first-child {
+  margin-top: 0;
+}
+
 /* ------------------------------- 封面裁剪 ------------------------------- */
 
 .crop-modal {

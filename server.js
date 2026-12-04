@@ -865,6 +865,30 @@ Sitemap: ${siteUrl}/sitemap.xml
     }
 
 
+    // 内置素材（public/assets）：给媒体选择器用，这些是不走上传的静态图
+    if (req.method === 'GET' && pathname === '/api/assets') {
+        const assetsDir = path.join(PUBLIC_DIR, 'assets');
+        /** @type {{name: string, url: string, size: number}[]} */
+        const items = [];
+
+        try {
+            for (const name of fs.readdirSync(assetsDir)) {
+                if (!/\.(?:jpe?g|png|webp|gif|svg)$/i.test(name)) continue;
+
+                const full = path.join(assetsDir, name);
+                const stat = fs.statSync(full);
+                if (!stat.isFile()) continue;
+
+                items.push({ name, url: '/assets/' + name, size: stat.size });
+            }
+        } catch (err) {
+            // 目录不存在就当没有
+        }
+
+        items.sort((a, b) => a.name.localeCompare(b.name));
+        return json(res, 200, items);
+    }
+
     // 可选项（主题、布局、字体、嵌入白名单、默认头图），给设置页和编辑器用
     if (req.method === 'GET' && pathname === '/api/options') {
         return json(res, 200, {

@@ -32,7 +32,8 @@
 
     heroPick.addEventListener('click', () => {
         /** @type {any} */ (window).openMediaPicker((item) => {
-            renderHero('/uploads/' + item.filename);
+            // 内置素材带 url，上传的图只有 filename
+            renderHero(item.url || '/uploads/' + item.filename);
         });
     });
 

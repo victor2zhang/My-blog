@@ -58,30 +58,32 @@
         /** @type {HTMLButtonElement} */ (overlay.querySelector('.modal-close'))
             .addEventListener('click', close);
 
-        function renderGrid(items) {
-            if (!items.length) {
-                body.innerHTML = '<p class="modal-hint">媒体库还是空的，点下面「上传新图片」。</p>';
-                return;
-            }
+        /** 一组图：小标题 + 网格 */
+        function renderGroup(title, items) {
+            if (!items.length) return;
+
+            const heading = document.createElement('p');
+            heading.className = 'picker-group-title';
+            heading.textContent = title;
+            body.appendChild(heading);
 
             const grid = document.createElement('div');
             grid.className = 'modal-grid';
-            body.innerHTML = '';
             body.appendChild(grid);
 
             for (const item of items) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'modal-thumb';
-                button.title = item.original_name;
+                button.title = item.original_name || item.name;
 
                 const img = document.createElement('img');
-                img.src = '/uploads/' + item.filename;
-                img.alt = item.original_name;
+                img.src = item.url || '/uploads/' + item.filename;
+                img.alt = item.original_name || item.name;
                 img.loading = 'lazy';
 
                 const caption = document.createElement('span');
-                caption.textContent = item.original_name;
+                caption.textContent = item.original_name || item.name;
 
                 button.append(img, caption);
                 button.addEventListener('click', () => {
@@ -94,12 +96,22 @@
         }
 
         async function load() {
-            const res = await fetch('/api/media');
-            if (!res.ok) {
-                body.innerHTML = '<p class="modal-hint">读取媒体库失败</p>';
+            const [assetsResult, mediaResult] = await Promise.all([
+                fetch('/api/assets').then((res) => (res.ok ? res.json() : [])).catch(() => []),
+                fetch('/api/media').then((res) => (res.ok ? res.json() : [])).catch(() => []),
+            ]);
+
+            const assets = Array.isArray(assetsResult) ? assetsResult : [];
+            const media = Array.isArray(mediaResult) ? mediaResult : [];
+
+            if (!assets.length && !media.length) {
+                body.innerHTML = '<p class="modal-hint">还没有图片，点下面「上传新图片」。</p>';
                 return;
             }
-            renderGrid(await res.json());
+
+            body.innerHTML = '';
+            renderGroup('内置素材', assets);
+            renderGroup('媒体库', media);
         }
 
         fileInput.addEventListener('change', async () => {

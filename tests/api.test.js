@@ -1573,6 +1573,24 @@ test('首页头图可替换，非法地址被拒', async () => {
     });
 });
 
+test('内置素材接口列出 public/assets 里的图', async () => {
+    const res = await fetch(base + '/api/assets');
+    assert.strictEqual(res.status, 200);
+
+    const items = await res.json();
+    assert.ok(Array.isArray(items) && items.length >= 1, '应该列出内置素材');
+
+    const hero = items.find((item) => item.name === 'hero-anime.jpg');
+    assert.ok(hero, '应该包含封面默认图');
+    assert.strictEqual(hero.url, '/assets/hero-anime.jpg');
+
+    // 每条都能真的取到
+    for (const item of items) {
+        const img = await fetch(base + item.url);
+        assert.strictEqual(img.status, 200, '素材应可访问：' + item.url);
+    }
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

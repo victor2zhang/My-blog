@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Markdown 编辑器工具栏
  *
  * - 粗体 / 斜体 / 行内代码 / 链接 / 引用 / 列表 / 标题
@@ -129,7 +129,7 @@
 
     function openImagePicker() {
         /** @type {any} */ (window).openMediaPicker((item) => {
-            insertImage(item.original_name, '/uploads/' + item.filename);
+            insertImage(item.original_name || item.name, item.url || '/uploads/' + item.filename);
         });
     }
 
