@@ -355,7 +355,8 @@ function getPostRow(id) {
 function getPostById(id){
     const row = db.prepare(`
         SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at,
-               p.cover, p.summary, p.draft_title, c.name AS category
+               p.cover, p.summary, p.draft_title,
+               c.name AS category, c.slug AS category_slug
         FROM posts p
         LEFT JOIN categories c ON c.id = p.category_id
         WHERE p.id = ?
@@ -369,6 +370,7 @@ function getPostById(id){
         body: row.body,
         category_id: row.category_id,
         category: row.category,
+        category_slug: row.category_id ? (row.category_slug || 'cat-' + row.category_id) : '',
         status: row.status,
         published_at: row.published_at,
         cover: row.cover || '',

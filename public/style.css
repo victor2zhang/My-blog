@@ -736,6 +736,43 @@ html[data-theme="dark"] .code-copy.is-done {
   font-size: 0.85rem;
 }
 
+/* 文章页头部：「分类：xxx　标签：a, b」 */
+.post-taxonomy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 22px;
+  margin: 20px 0 34px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.post-taxonomy .tax {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.post-taxonomy .tax-label {
+  color: var(--muted);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+}
+
+.post-taxonomy a {
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-soft);
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.post-taxonomy a:hover {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
 .post-image {
   display: block;
   max-width: 100%;
@@ -1291,10 +1328,53 @@ html[data-theme="dark"] .tok-keyword {
   letter-spacing: -0.02em;
 }
 
-.list-count {
+.list-count,
+.list-note {
   margin: 8px 0 18px;
   color: var(--muted);
   font-size: 0.86rem;
+}
+
+/* 分类页：大标题，和首页一个语气 */
+.list-category .list-title {
+  font-size: 2.4rem;
+}
+
+/* 标签页：标题小一号，前面挂个 #，列表更紧凑、不出缩略图 */
+.list-tag .list-header {
+  padding-top: 44px;
+}
+
+.list-tag .list-title {
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+.list-tag .list-hash {
+  margin-right: 3px;
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.list-tag .list-kicker {
+  color: var(--muted);
+}
+
+.list-tag #post-list .post-item {
+  grid-template-columns: 1fr;
+  padding: 20px 0;
+}
+
+.list-tag #post-list .post-thumb {
+  display: none;
+}
+
+.list-tag #post-list .post-link {
+  font-size: 1.16rem;
+}
+
+.list-tag #post-list .post-excerpt {
+  font-size: 0.9rem;
 }
 
 .pagination {

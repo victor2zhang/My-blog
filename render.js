@@ -197,11 +197,21 @@ function renderListPage({ siteTitle, kind, name, posts, total, page, totalPages,
     const pageSuffix = page > 1 ? ` · 第 ${page} 页` : '';
     const title = `${name}${pageSuffix} · ${site}`;
 
-    const body = `<div class="wrap">
+    // 分类和标签是两种东西：分类是"归属"，标签是"跨分类的标记"
+    const isCategory = kind === 'category';
+    const titleHtml = isCategory
+        ? escapeHtml(name)
+        : `<span class="list-hash">#</span>${escapeHtml(name)}`;
+
+    const note = isCategory
+        ? `这个分类下的全部文章，共 ${total} 篇${pageSuffix}。`
+        : `带这个标签的文章，可能来自不同分类，共 ${total} 篇${pageSuffix}。`;
+
+    const body = `<div class="wrap list-page list-${kind}">
 ${adminBar}<header class="list-header">
     <p class="list-kicker">${kicker}</p>
-    <h1 class="list-title">${escapeHtml(name)}</h1>
-    <p class="list-count">共 ${total} 篇${pageSuffix}</p>
+    <h1 class="list-title">${titleHtml}</h1>
+    <p class="list-note">${note}</p>
 </header>
 <main>
     <ul id="post-list">${items || '<li class="empty">这个' + kicker + '下还没有文章</li>'}</ul>
@@ -245,12 +255,27 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
 
     const date = formatDate(post.published_at);
 
-    const tagLine = tags.length
-        ? `<p id="post-tags">${tags
+    // 「分类：xxx　标签：a, b」——一行交代清楚这篇文章归在哪
+    const taxParts = [];
+
+    if (post.category) {
+        taxParts.push(
+            `<span class="tax"><span class="tax-label">分类</span><a href="/category/${escapeHtml(post.category_slug || '')}">${escapeHtml(post.category)}</a></span>`
+        );
+    }
+
+    if (tags.length) {
+        const tagLinks = tags
             .map((tag) => (tag.slug
-                ? `<a href="/tag/${escapeHtml(tag.slug)}">#${escapeHtml(tag.name)}</a>`
-                : `#${escapeHtml(tag.name)}`))
-            .join('  ')}</p>`
+                ? `<a href="/tag/${escapeHtml(tag.slug)}">${escapeHtml(tag.name)}</a>`
+                : escapeHtml(tag.name)))
+            .join(', ');
+
+        taxParts.push(`<span class="tax"><span class="tax-label">标签</span>${tagLinks}</span>`);
+    }
+
+    const taxonomy = taxParts.length
+        ? `<p class="post-taxonomy">${taxParts.join('')}</p>`
         : '';
 
     const summary = post.summary || toPlainText(post.body, 120);
@@ -261,8 +286,8 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
     ${draftBadge}
     <h1 id="post-title">${escapeHtml(post.title)}</h1>
     <p class="post-meta">${date ? `<time>${date}</time>` : ''}</p>
+    ${taxonomy}
     <div id="post-body">${renderBody(post.body)}</div>
-    ${tagLine}
     ${actions}
 </main>
 </div>`;
