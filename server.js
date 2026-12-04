@@ -31,6 +31,23 @@ fs.mkdirSync(THEMES_DIR, { recursive: true });
 
 const LAYOUTS = ['minimal', 'magazine', 'card'];
 
+/** 主题收敛后只剩一套，没设置时默认用它 */
+const DEFAULT_THEME = 'editorial';
+
+/**
+ * 可选的标题字体：每套都是单独子集化的 woff2，只加载选中的那一套
+ * 文件不存在时自动从列表里消失，页面退回系统字体
+ */
+const FONTS = [
+    { id: 'song', label: '思源宋体', family: 'SiteSong', file: 'song.woff2' },
+    { id: 'kai', label: '霞鹜文楷', family: 'SiteKai', file: 'kai.woff2' },
+];
+
+/** 已经生成好的字体文件 */
+function availableFonts() {
+    return FONTS.filter((font) => fs.existsSync(path.join(PUBLIC_DIR, 'fonts', font.file)));
+}
+
 /** 启动时扫描主题目录：往里丢一个 .css 就多一套主题（重启生效） */
 function listThemes() {
     try {
@@ -47,17 +64,24 @@ const THEMES = listThemes();
 
 /**
  * 当前页面用哪个布局、哪套主题
- * URL 参数优先（?theme=ink&layout=magazine），方便预览；否则读设置
+ * URL 参数优先（?theme=xx&layout=magazine），方便预览；否则读设置
+ * 主题已经收敛到 editorial 一套，没设置时就是它
  */
 function viewOptions(req) {
     const query = new URLSearchParams(req.url.split('?')[1] || '');
 
-    const themeWanted = query.get('theme') || getSetting('site_theme', '');
+    const themeWanted = query.get('theme') || getSetting('site_theme', '') || DEFAULT_THEME;
     const layoutWanted = query.get('layout') || getSetting('site_layout', 'minimal');
+
+    // 字体：只有文件真的存在才启用
+    const fonts = availableFonts();
+    const fontWanted = getSetting('site_font', '');
+    const font = fonts.find((item) => item.id === fontWanted) || fonts[0] || null;
 
     return {
         layout: LAYOUTS.includes(layoutWanted) ? layoutWanted : 'minimal',
         themeFile: THEMES.includes(themeWanted) ? themeWanted + '.css' : '',
+        font,
     };
 }
 
@@ -270,7 +294,11 @@ const server = http.createServer((req, res) =>{
         const html = listRoute.kind === 'home'
             ? renderHomePage({
                 siteTitle, siteDescription, posts, user, siteUrl,
-                page, totalPages, footer: buildFooter(siteTitle), ...viewOptions(req),
+                page, totalPages,
+                categories: listCategories(),
+                tags: listTags(),
+                footer: buildFooter(siteTitle),
+                ...viewOptions(req),
             })
             : renderListPage({
                 siteTitle, kind: listRoute.kind, name, posts, total,
@@ -766,9 +794,13 @@ Sitemap: ${siteUrl}/sitemap.xml
     }
 
 
-    // 可选项（主题、布局），给设置页用
+    // 可选项（主题、布局、字体），给设置页用
     if (req.method === 'GET' && pathname === '/api/options') {
-        return json(res, 200, { themes: THEMES, layouts: LAYOUTS });
+        return json(res, 200, {
+            themes: THEMES,
+            layouts: LAYOUTS,
+            fonts: availableFonts().map((font) => ({ id: font.id, label: font.label })),
+        });
     }
 
     // ---------------- 站点设置 ----------------
@@ -806,6 +838,13 @@ Sitemap: ${siteUrl}/sitemap.xml
             // 备案号：填了就显示在页脚
             const beian = form.get('site_beian');
             if (beian !== null) setSetting('site_beian', beian.trim());
+
+            // 字体：只接受已经生成好的那几套
+            const font = form.get('site_font');
+            if (font !== null) {
+                const ok = availableFonts().some((item) => item.id === font);
+                setSetting('site_font', ok ? font : '');
+            }
 
             json(res, 200, getAllSettings());
         });

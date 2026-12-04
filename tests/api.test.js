@@ -1367,6 +1367,72 @@ test('公开页都有页脚，备案号可配置', async () => {
     assert.ok(!after.includes('京 ICP 备 12345678 号'));
 });
 
+/* ---------------------------- 侧栏 / 字体 / 阅读 ---------------------------- */
+
+test('首页有分类抽屉和手机折叠条', async () => {
+    const home = await (await fetch(base + '/')).text();
+
+    assert.ok(home.includes('drawer-toggle'), '桌面抽屉按钮');
+    assert.ok(home.includes('class="home-side"'), '侧栏容器');
+    assert.ok(home.includes('mobile-cats'), '手机折叠条');
+    assert.ok(home.includes('/site-drawer.js'), '抽屉脚本');
+    assert.ok(home.includes('/reading.js'), '返回顶部与字号脚本');
+});
+
+test('侧栏里列出有文章的分类', async () => {
+    const categories = await (await fetch(base + '/api/categories')).json();
+    const withPosts = categories.find((category) => Number(category.post_count) > 0);
+    assert.ok(withPosts, '应该有带文章的分类');
+
+    const home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes(`href="/category/${withPosts.slug}"`), '侧栏应有分类链接');
+});
+
+test('字体：文件可访问且只加载选中那一套', async () => {
+    const options = await (await fetch(base + '/api/options')).json();
+    assert.ok(Array.isArray(options.fonts) && options.fonts.length >= 1, '应该列出可用字体');
+
+    for (const font of options.fonts) {
+        const file = font.id === 'song' ? 'song.woff2' : font.id === 'kai' ? 'kai.woff2' : null;
+        if (!file) continue;
+
+        const res = await fetch(base + '/fonts/' + file);
+        assert.strictEqual(res.status, 200, '字体文件应能下载');
+        assert.strictEqual(res.headers.get('content-type'), 'font/woff2');
+    }
+
+    // 默认是思源宋体
+    let home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes('@font-face'));
+    assert.ok(home.includes('SiteSong'));
+
+    // 换成霞鹜文楷
+    await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ site_font: 'kai' }).toString(),
+    });
+
+    home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes('SiteKai'), '应该换成霞鹜文楷');
+    assert.ok(!home.includes('SiteSong'), '旧字体不该再出现在页面里');
+
+    // 还原
+    await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ site_font: '' }).toString(),
+    });
+});
+
+test('只有 editorial 一套主题了', async () => {
+    const options = await (await fetch(base + '/api/options')).json();
+    assert.deepStrictEqual(options.themes, ['editorial']);
+
+    const home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes('/themes/editorial.css'), '默认用 editorial');
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

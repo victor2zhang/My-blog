@@ -5,8 +5,8 @@
 
     const titleInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="site_title"]'));
     const descriptionInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="site_description"]'));
-    const themeSelect = /** @type {HTMLSelectElement} */ (document.getElementById('theme-select'));
     const layoutSelect = /** @type {HTMLSelectElement} */ (document.getElementById('layout-select'));
+    const fontSelect = /** @type {HTMLSelectElement} */ (document.getElementById('font-select'));
     const beianInput = /** @type {HTMLInputElement} */ (document.getElementById('beian-input'));
 
     function showError(message) {
@@ -14,18 +14,22 @@
         errorBox.hidden = false;
     }
 
-    // 主题列表由服务端扫描 public/themes/ 得到，新增主题文件后重启即可看到
+    // 字体列表来自服务端：只有真的生成了 woff2 的才会出现
     async function loadOptions() {
-        const res = await fetch('/api/options');
-        if (!res.ok) return;
+        try {
+            const res = await fetch('/api/options');
+            if (!res.ok) return;
 
-        const data = await res.json();
+            const data = await res.json();
 
-        for (const name of data.themes || []) {
-            const option = document.createElement('option');
-            option.value = name;
-            option.textContent = name;
-            themeSelect.appendChild(option);
+            for (const font of data.fonts || []) {
+                const option = document.createElement('option');
+                option.value = font.id;
+                option.textContent = font.label;
+                fontSelect.appendChild(option);
+            }
+        } catch (err) {
+            // 拿不到就只留“系统字体”
         }
     }
 
@@ -38,8 +42,8 @@
         const settings = await res.json();
         titleInput.value = settings.site_title || '';
         descriptionInput.value = settings.site_description || '';
-        themeSelect.value = settings.site_theme || '';
         layoutSelect.value = settings.site_layout || 'minimal';
+        fontSelect.value = settings.site_font || '';
         beianInput.value = settings.site_beian || '';
         document.title = '站点设置 · ' + (settings.site_title || '我的博客');
     }
@@ -54,8 +58,8 @@
             body: new URLSearchParams({
                 site_title: titleInput.value.trim(),
                 site_description: descriptionInput.value.trim(),
-                site_theme: themeSelect.value,
                 site_layout: layoutSelect.value,
+                site_font: fontSelect.value,
                 site_beian: beianInput.value.trim(),
             }),
         });

@@ -36,10 +36,28 @@ function formatDate(value) {
 }
 
 /**
- * 页面外壳：标题、描述、canonical、Open Graph、布局与主题
- * @param {{ title: string, description: string, body: string, canonical?: string, type?: string, layout?: string, themeFile?: string, footer?: string }} options
+ * 字体样式：只声明当前选中的那一套，另一套不会被下载
+ * @param {{ family: string, file: string }|null|undefined} font
  */
-function htmlShell({ title, description, body, canonical, type, layout, themeFile, footer }) {
+function fontStyleTag(font) {
+    if (!font) return '';
+
+    return `
+    <style>
+@font-face {
+  font-family: "${font.family}";
+  src: url("/fonts/${font.file}") format("woff2");
+  font-display: swap;
+}
+:root { --font-serif: "${font.family}", "Noto Serif SC", "Songti SC", "STSong", serif; }
+    </style>`;
+}
+
+/**
+ * 页面外壳：标题、描述、canonical、Open Graph、布局与主题
+ * @param {{ title: string, description: string, body: string, canonical?: string, type?: string, layout?: string, themeFile?: string, footer?: string, font?: any }} options
+ */
+function htmlShell({ title, description, body, canonical, type, layout, themeFile, footer, font }) {
     const meta = canonical
         ? `    <link rel="canonical" href="${escapeHtml(canonical)}">
     <meta property="og:title" content="${escapeHtml(title)}">
@@ -61,13 +79,14 @@ function htmlShell({ title, description, body, canonical, type, layout, themeFil
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}">
-${meta}    <link rel="stylesheet" href="/style.css">${themeLink}
+${meta}    <link rel="stylesheet" href="/style.css">${themeLink}${fontStyleTag(font)}
     <link rel="alternate" type="application/rss+xml" title="RSS" href="/feed.xml">
     <script src="/theme.js"></script>
 </head>
 <body>
 ${body}
 ${footer || ''}
+<script src="/reading.js"></script>
 <script src="/code-block-ui.js"></script>
 </body>
 </html>
@@ -187,24 +206,62 @@ function renderAdminBar(user) {
 /* ------------------------------- 首页 ------------------------------- */
 
 /**
- * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string, layout?: string, themeFile?: string, page?: number, totalPages?: number, footer?: string }} options
+ * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string, layout?: string, themeFile?: string, page?: number, totalPages?: number, footer?: string, categories?: any[], tags?: any[], font?: any }} options
  */
-function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layout, themeFile, page = 1, totalPages = 1, footer }) {
+function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layout, themeFile, page = 1, totalPages = 1, footer, categories = [], tags = [], font }) {
     const site = siteTitle || SITE_FALLBACK;
     const adminBar = renderAdminBar(user);
     const items = renderPostItems(posts);
     const pagination = renderPagination({ page, totalPages, basePath: '/' });
 
-    const body = `<div class="wrap">
+    /* 侧栏内容：分类索引 + 标签，只列有文章的 */
+    const categoryItems = categories
+        .filter((category) => Number(category.post_count) > 0)
+        .map((category) => `<li><a href="/category/${escapeHtml(category.slug)}"><span class="side-name">${escapeHtml(category.name)}</span><span class="side-count">${category.post_count}</span></a></li>`)
+        .join('');
+
+    const tagLinks = tags
+        .filter((tag) => Number(tag.post_count) > 0)
+        .map((tag) => `<a href="/tag/${escapeHtml(tag.slug)}">${escapeHtml(tag.name)}</a>`)
+        .join('');
+
+    const sidebar = `<aside class="home-side" id="home-side" aria-label="分类与标签">
+        <div class="side-block">
+            <h2 class="side-title">分类</h2>
+            <ul class="side-list">${categoryItems || '<li class="side-empty">还没有分类</li>'}</ul>
+        </div>
+        <div class="side-block">
+            <h2 class="side-title">标签</h2>
+            <div class="side-tags">${tagLinks || '<span class="side-empty">还没有标签</span>'}</div>
+        </div>
+    </aside>`;
+
+    // 手机上不用抽屉：一条折叠条就够了
+    const mobileCategories = `<details class="mobile-cats">
+        <summary>分类</summary>
+        <ul class="side-list">${categoryItems || '<li class="side-empty">还没有分类</li>'}</ul>
+    </details>`;
+
+    const body = `<div class="wrap home-wrap">
 ${adminBar}<header class="site-header">
     <h1 id="site-title"><a href="/">${escapeHtml(site)}</a></h1>
     ${siteDescription ? `<p class="site-desc">${escapeHtml(siteDescription)}</p>` : ''}
 </header>
-<main>
-    <ul id="post-list">${items || '<li class="empty">还没有文章</li>'}</ul>
-    ${pagination}
-</main>
-</div>`;
+<div class="home-columns">
+    <div class="home-main">
+        <div class="drawer-bar">
+            <button type="button" class="drawer-toggle" id="drawer-toggle" aria-controls="home-side" aria-expanded="false">分类与标签</button>
+        </div>
+        ${mobileCategories}
+        <main>
+            <ul id="post-list">${items || '<li class="empty">还没有文章</li>'}</ul>
+            ${pagination}
+        </main>
+    </div>
+    ${sidebar}
+</div>
+</div>
+<script src="/site-drawer.js"></script>`;
 
     return htmlShell({
         title: site,
@@ -214,6 +271,7 @@ ${adminBar}<header class="site-header">
         type: 'website',
         layout,
         themeFile,
+        font,
         footer,
     });
 }
@@ -221,9 +279,9 @@ ${adminBar}<header class="site-header">
 /* ---------------------------- 分类页 / 标签页 ---------------------------- */
 
 /**
- * @param {{ siteTitle: string, kind: 'category'|'tag', name: string, posts: any[], total: number, page: number, totalPages: number, basePath: string, user: any, siteUrl: string, layout?: string, themeFile?: string, footer?: string }} options
+ * @param {{ siteTitle: string, kind: 'category'|'tag', name: string, posts: any[], total: number, page: number, totalPages: number, basePath: string, user: any, siteUrl: string, layout?: string, themeFile?: string, footer?: string, font?: any }} options
  */
-function renderListPage({ siteTitle, kind, name, posts, total, page, totalPages, basePath, user, siteUrl, layout, themeFile, footer }) {
+function renderListPage({ siteTitle, kind, name, posts, total, page, totalPages, basePath, user, siteUrl, layout, themeFile, footer, font }) {
     const site = siteTitle || SITE_FALLBACK;
     const adminBar = renderAdminBar(user);
     const items = renderPostItems(posts);
@@ -264,6 +322,7 @@ ${adminBar}<header class="list-header">
         type: 'website',
         layout,
         themeFile,
+        font,
         footer,
     });
 }
@@ -271,9 +330,9 @@ ${adminBar}<header class="list-header">
 /* ----------------------------- 文章详情 ----------------------------- */
 
 /**
- * @param {{ siteTitle: string, post: any, tags: {name: string, slug?: string}[], user: any, isPreview?: boolean, siteUrl: string, layout?: string, themeFile?: string, footer?: string }} options
+ * @param {{ siteTitle: string, post: any, tags: {name: string, slug?: string}[], user: any, isPreview?: boolean, siteUrl: string, layout?: string, themeFile?: string, footer?: string, font?: any }} options
  */
-function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layout, themeFile, footer }) {
+function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layout, themeFile, footer, font }) {
     const site = siteTitle || SITE_FALLBACK;
 
     let draftBadge = '';
@@ -341,6 +400,7 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
         type: 'article',
         layout,
         themeFile,
+        font,
         footer,
     });
 }
@@ -348,9 +408,9 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
 /* ----------------------------- 独立页面 ----------------------------- */
 
 /**
- * @param {{ siteTitle: string, page: any, isPreview?: boolean, user?: any, siteUrl: string, layout?: string, themeFile?: string, footer?: string }} options
+ * @param {{ siteTitle: string, page: any, isPreview?: boolean, user?: any, siteUrl: string, layout?: string, themeFile?: string, footer?: string, font?: any }} options
  */
-function renderPagePage({ siteTitle, page, isPreview, user, siteUrl, layout, themeFile, footer }) {
+function renderPagePage({ siteTitle, page, isPreview, user, siteUrl, layout, themeFile, footer, font }) {
     const site = siteTitle || SITE_FALLBACK;
 
     let badge = '';
@@ -387,6 +447,7 @@ function renderPagePage({ siteTitle, page, isPreview, user, siteUrl, layout, the
         type: 'article',
         layout,
         themeFile,
+        font,
         footer,
     });
 }

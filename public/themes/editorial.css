@@ -250,7 +250,7 @@ body {
 #post-body,
 #page-body {
   color: var(--text-soft);
-  font-size: 1.12rem;
+  font-size: calc(1.12rem * var(--reading-scale, 1));
   line-height: var(--line-read);
 }
 
@@ -358,6 +358,6 @@ body {
 
   #post-body,
   #page-body {
-    font-size: 1.06rem;
+    font-size: calc(1.06rem * var(--reading-scale, 1));
   }
 }
