@@ -400,7 +400,7 @@ html[data-layout="card"] .post-body-wrap {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 #post-body pre.code-block code,
@@ -474,6 +474,7 @@ html[data-theme="dark"] .code-copy.is-done {
   border: 0;
   border-radius: 0;
   background: none;
+  line-height: 1.45;
 }
 
 #post-body hr,
