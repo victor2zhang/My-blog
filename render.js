@@ -225,16 +225,19 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
         .map((tag) => `<a href="/tag/${escapeHtml(tag.slug)}">${escapeHtml(tag.name)}</a>`)
         .join('');
 
-    const sidebar = `<aside class="home-side" id="home-side" aria-label="分类与标签">
-        <div class="side-block">
-            <h2 class="side-title">分类</h2>
-            <ul class="side-list">${categoryItems || '<li class="side-empty">还没有分类</li>'}</ul>
-        </div>
-        <div class="side-block">
-            <h2 class="side-title">标签</h2>
-            <div class="side-tags">${tagLinks || '<span class="side-empty">还没有标签</span>'}</div>
-        </div>
-    </aside>`;
+    const sidebar = `<button type="button" class="drawer-toggle" id="drawer-toggle" aria-controls="home-side" aria-expanded="false" aria-label="展开分类与标签">
+    <span class="drawer-arrow">›</span>
+</button>
+<aside class="home-side" id="home-side" aria-label="分类与标签">
+    <div class="side-block">
+        <h2 class="side-title">分类</h2>
+        <ul class="side-list">${categoryItems || '<li class="side-empty">还没有分类</li>'}</ul>
+    </div>
+    <div class="side-block">
+        <h2 class="side-title">标签</h2>
+        <div class="side-tags">${tagLinks || '<span class="side-empty">还没有标签</span>'}</div>
+    </div>
+</aside>`;
 
     // 手机上不用抽屉：一条折叠条就够了
     const mobileCategories = `<details class="mobile-cats">
@@ -249,18 +252,15 @@ ${adminBar}<header class="site-header">
 </header>
 <div class="home-columns">
     <div class="home-main">
-        <div class="drawer-bar">
-            <button type="button" class="drawer-toggle" id="drawer-toggle" aria-controls="home-side" aria-expanded="false">分类与标签</button>
-        </div>
         ${mobileCategories}
         <main>
             <ul id="post-list">${items || '<li class="empty">还没有文章</li>'}</ul>
             ${pagination}
         </main>
     </div>
-    ${sidebar}
 </div>
 </div>
+${sidebar}
 <script src="/site-drawer.js"></script>`;
 
     return htmlShell({

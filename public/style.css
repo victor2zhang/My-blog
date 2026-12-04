@@ -1492,53 +1492,75 @@ html[data-theme="dark"] .tok-keyword {
   letter-spacing: 0.02em;
 }
 
-/* ------------------------- 首页侧栏（抽屉） ------------------------- */
+/* ------------------------- 首页左侧抽屉 ------------------------- */
 
 .home-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0 52px;
 }
 
-/* 抽屉展开时才变成两栏，并把容器放宽 */
-html.drawer-open .home-columns {
-  grid-template-columns: minmax(0, 1fr) 232px;
-}
-
-html.drawer-open .home-wrap {
-  max-width: calc(var(--content-width) + 284px);
-}
-
-.home-side {
-  display: none;
-  padding-top: 10px;
-}
-
-html.drawer-open .home-side {
-  display: block;
-}
-
-.drawer-bar {
-  display: flex;
-  justify-content: flex-end;
-  margin: 0 0 4px;
-}
-
+/* 贴着左边缘的细长把手，箭头朝右 = 可以拉出来 */
 .drawer-toggle {
-  padding: 5px 14px;
+  position: fixed;
+  left: 0;
+  top: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 76px;
+  margin-top: -38px;
+  padding: 0;
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
   background: var(--surface);
   color: var(--muted);
   font: inherit;
-  font-size: 0.78rem;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+  transition: left 0.24s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .drawer-toggle:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.drawer-arrow {
+  font-size: 1.1rem;
+  line-height: 1;
+  transition: transform 0.24s ease;
+}
+
+/* 抽屉本体：从左侧滑出，浮在内容上，不推挤文章 */
+.home-side {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 58;
+  width: 280px;
+  padding: 34px 24px 40px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+  transform: translateX(-100%);
+  transition: transform 0.24s ease;
+}
+
+html.drawer-open .home-side {
+  transform: translateX(0);
+}
+
+/* 展开时把手跟着挪到抽屉右边，方向翻过来 */
+html.drawer-open .drawer-toggle {
+  left: 280px;
+}
+
+html.drawer-open .drawer-arrow {
+  transform: rotate(180deg);
 }
 
 .side-block {
@@ -1645,18 +1667,10 @@ html.drawer-open .home-side {
   padding: 0 15px 14px;
 }
 
-/* 手机：不要抽屉，用折叠条 */
+/* 手机：没有抽屉，用列表上方的折叠条 */
 @media (max-width: 900px) {
-  html.drawer-open .home-columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  html.drawer-open .home-wrap {
-    max-width: var(--content-width);
-  }
-
-  .drawer-bar,
-  html.drawer-open .home-side {
+  .drawer-toggle,
+  .home-side {
     display: none;
   }
 

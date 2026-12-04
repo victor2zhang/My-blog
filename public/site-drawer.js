@@ -1,11 +1,13 @@
 /**
- * 首页侧栏抽屉
+ * 首页左侧抽屉
  *
- * 桌面端：默认收起，点按钮展开成两栏；状态记在 localStorage，下次保持。
- * 手机端：CSS 会把抽屉藏起来，改用列表上方的「分类」折叠条（纯 details，不需要 JS）。
+ * 桌面上是一块浮层：从左边缘滑出，压住内容而不挤动它。
+ * 把手是贴边的细长条，箭头朝右表示"可以拉出来"，展开后箭头翻过来。
+ * 手机端 CSS 会整体隐藏，改用列表上方的折叠条。
  */
 (function () {
     const button = document.getElementById('drawer-toggle');
+    const panel = document.getElementById('home-side');
     if (!button) return;
 
     const root = document.documentElement;
@@ -17,7 +19,19 @@
 
     function sync() {
         button.setAttribute('aria-expanded', isOpen() ? 'true' : 'false');
-        button.textContent = isOpen() ? '收起分类' : '分类与标签';
+        button.setAttribute('aria-label', isOpen() ? '收起分类与标签' : '展开分类与标签');
+    }
+
+    function open(state) {
+        root.classList.toggle('drawer-open', state);
+
+        try {
+            window.localStorage.setItem(KEY, state ? 'open' : 'closed');
+        } catch (err) {
+            // 存不了也能用
+        }
+
+        sync();
     }
 
     // 恢复上次的状态
@@ -31,15 +45,20 @@
 
     sync();
 
-    button.addEventListener('click', () => {
-        root.classList.toggle('drawer-open');
+    button.addEventListener('click', () => open(!isOpen()));
 
-        try {
-            window.localStorage.setItem(KEY, isOpen() ? 'open' : 'closed');
-        } catch (err) {
-            // 存不了就算了，本次会话仍然可用
-        }
+    // 点抽屉外面收起（不加遮罩，文章保持原样）
+    document.addEventListener('click', (event) => {
+        if (!isOpen()) return;
 
-        sync();
+        const target = /** @type {Node} */ (event.target);
+        if (button.contains(target)) return;
+        if (panel && panel.contains(target)) return;
+
+        open(false);
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && isOpen()) open(false);
     });
 })();
