@@ -138,7 +138,7 @@ body {
 #post-list .post-item {
   display: grid;
   gap: 20px;
-  padding: 46px 0;
+  padding: 28px 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -150,7 +150,7 @@ body {
 }
 
 #post-list .post-item:first-child {
-  padding-top: 10px;
+  padding-top: 6px;
 }
 
 #post-list .post-item:last-child {
@@ -199,11 +199,11 @@ body {
 
 #post-list .post-excerpt {
   display: -webkit-box;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   overflow: hidden;
   color: var(--text-soft);
   font-size: 1rem;
-  line-height: 1.8;
+  line-height: 1.75;
   opacity: 1;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -340,7 +340,7 @@ body {
   }
 
   #post-list .post-item {
-    padding: 34px 0;
+    padding: 22px 0;
   }
 
   #post-list .post-item:has(.post-thumb) {
