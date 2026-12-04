@@ -54,10 +54,27 @@ function fontStyleTag(font) {
 }
 
 /**
- * 页面外壳：标题、描述、canonical、Open Graph、布局与主题
- * @param {{ title: string, description: string, body: string, canonical?: string, type?: string, layout?: string, themeFile?: string, footer?: string, font?: any }} options
+ * 首页头图样式：覆盖主题里的 --hero-image
+ * @param {string|undefined|null} hero
  */
-function htmlShell({ title, description, body, canonical, type, layout, themeFile, footer, font }) {
+function heroStyleTag(hero) {
+    if (!hero) return '';
+
+    // 只留简单 URL 字符，别让它把 CSS 写坏
+    const safe = String(hero).replace(/["'()\\\s]/g, '');
+    if (!safe) return '';
+
+    return `
+    <style>
+:root { --hero-image: url("${safe}"); }
+    </style>`;
+}
+
+/**
+ * 页面外壳：标题、描述、canonical、Open Graph、布局与主题
+ * @param {{ title: string, description: string, body: string, canonical?: string, type?: string, layout?: string, themeFile?: string, footer?: string, font?: any, hero?: string }} options
+ */
+function htmlShell({ title, description, body, canonical, type, layout, themeFile, footer, font, hero }) {
     const meta = canonical
         ? `    <link rel="canonical" href="${escapeHtml(canonical)}">
     <meta property="og:title" content="${escapeHtml(title)}">
@@ -79,7 +96,7 @@ function htmlShell({ title, description, body, canonical, type, layout, themeFil
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}">
-${meta}    <link rel="stylesheet" href="/style.css">${themeLink}${fontStyleTag(font)}
+${meta}    <link rel="stylesheet" href="/style.css">${themeLink}${fontStyleTag(font)}${heroStyleTag(hero)}
     <link rel="alternate" type="application/rss+xml" title="RSS" href="/feed.xml">
     <script src="/theme.js"></script>
 </head>
@@ -206,9 +223,9 @@ function renderAdminBar(user) {
 /* ------------------------------- 首页 ------------------------------- */
 
 /**
- * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string, layout?: string, themeFile?: string, page?: number, totalPages?: number, footer?: string, categories?: any[], tags?: any[], font?: any }} options
+ * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string, layout?: string, themeFile?: string, page?: number, totalPages?: number, footer?: string, categories?: any[], tags?: any[], font?: any, hero?: string }} options
  */
-function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layout, themeFile, page = 1, totalPages = 1, footer, categories = [], tags = [], font }) {
+function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layout, themeFile, page = 1, totalPages = 1, footer, categories = [], tags = [], font, hero }) {
     const site = siteTitle || SITE_FALLBACK;
     const adminBar = renderAdminBar(user);
     const items = renderPostItems(posts);
@@ -287,6 +304,7 @@ ${sidebar}
         layout,
         themeFile,
         font,
+        hero,
         footer,
     });
 }

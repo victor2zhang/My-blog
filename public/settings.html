@@ -57,6 +57,20 @@
             </p>
 
             <p>
+                <label>首页头图<br>
+                    <span class="hero-field">
+                        <span class="hero-preview" id="hero-preview"><img id="hero-image" alt=""></span>
+                        <span class="hero-actions">
+                            <button type="button" id="hero-pick" class="link-button">选择图片…</button>
+                            <button type="button" id="hero-reset" class="link-button">恢复默认</button>
+                        </span>
+                    </span>
+                </label>
+                <input type="hidden" name="site_hero" id="hero-input">
+                <span class="field-hint">只在首页顶部显示，手机端不显示。</span>
+            </p>
+
+            <p>
                 <label>允许嵌入的域名（每行一个，留空用默认）<br>
                     <textarea name="embed_hosts" id="embed-hosts-input" rows="5" placeholder="player.bilibili.com&#10;www.youtube.com&#10;player.vimeo.com"></textarea>
                 </label>
@@ -75,6 +89,7 @@
         </form>
     </div>
 
+    <script src="/media-picker.js"></script>
     <script src="/settings.js"></script>
 </body>
 </html>

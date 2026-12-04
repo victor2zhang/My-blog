@@ -1514,6 +1514,43 @@ test('嵌入白名单可后台配置', async () => {
     assert.ok(getEmbedHosts().includes('player.bilibili.com'));
 });
 
+test('首页头图可替换，非法地址被拒', async () => {
+    const options = await (await fetch(base + '/api/options')).json();
+    assert.ok(options.defaultHero, '应该给出默认头图');
+
+    // 默认：首页注入默认图的 --hero-image
+    let home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes(`--hero-image: url("${options.defaultHero}")`));
+
+    // 换成上传的图
+    const upgraded = await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ site_hero: '/uploads/custom-hero.jpg' }).toString(),
+    });
+    assert.strictEqual(upgraded.status, 200);
+
+    home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes('--hero-image: url("/uploads/custom-hero.jpg")'));
+
+    // 非法值：拒绝并回到默认
+    await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ site_hero: 'javascript:alert(1)' }).toString(),
+    });
+
+    home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes(`--hero-image: url("${options.defaultHero}")`), '非法值应回到默认');
+
+    // 恢复
+    await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'site_hero=',
+    });
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

@@ -35,6 +35,9 @@ const LAYOUTS = ['minimal', 'magazine', 'card'];
 /** 主题收敛后只剩一套，没设置时默认用它 */
 const DEFAULT_THEME = 'editorial';
 
+/** 首页头图的默认图（后台可以替换） */
+const DEFAULT_HERO = '/assets/hero-ink.jpg';
+
 /**
  * 可选的标题字体：每套都是单独子集化的 woff2，只加载选中的那一套
  * 文件不存在时自动从列表里消失，页面退回系统字体
@@ -83,6 +86,7 @@ function viewOptions(req) {
         layout: LAYOUTS.includes(layoutWanted) ? layoutWanted : 'minimal',
         themeFile: THEMES.includes(themeWanted) ? themeWanted + '.css' : '',
         font,
+        hero: getSetting('site_hero', '') || DEFAULT_HERO,
     };
 }
 
@@ -841,13 +845,14 @@ Sitemap: ${siteUrl}/sitemap.xml
     }
 
 
-    // 可选项（主题、布局、字体、嵌入白名单），给设置页和编辑器用
+    // 可选项（主题、布局、字体、嵌入白名单、默认头图），给设置页和编辑器用
     if (req.method === 'GET' && pathname === '/api/options') {
         return json(res, 200, {
             themes: THEMES,
             layouts: LAYOUTS,
             fonts: availableFonts().map((font) => ({ id: font.id, label: font.label })),
             embedHosts: getEmbedHosts(),
+            defaultHero: DEFAULT_HERO,
         });
     }
 
@@ -899,6 +904,14 @@ Sitemap: ${siteUrl}/sitemap.xml
             if (embedHosts !== null) {
                 setSetting('embed_hosts', embedHosts.trim());
                 applyEmbedHosts();
+            }
+
+            // 首页头图：只接受站内图片或 http(s) 地址，避免写进奇怪的 URL
+            const hero = form.get('site_hero');
+            if (hero !== null) {
+                const clean = hero.trim();
+                const ok = /^\/(?:uploads|assets)\/[\w.-]+$/.test(clean) || /^https?:\/\//i.test(clean);
+                setSetting('site_hero', ok ? clean : '');
             }
 
             json(res, 200, getAllSettings());

@@ -10,16 +10,41 @@
     const beianInput = /** @type {HTMLInputElement} */ (document.getElementById('beian-input'));
     const embedHostsInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('embed-hosts-input'));
 
+    const heroInput = /** @type {HTMLInputElement} */ (document.getElementById('hero-input'));
+    const heroImage = /** @type {HTMLImageElement} */ (document.getElementById('hero-image'));
+    const heroPick = document.getElementById('hero-pick');
+    const heroReset = document.getElementById('hero-reset');
+
+    /** 默认头图，来自 /api/options */
+    let defaultHero = '/assets/hero-ink.jpg';
+
     function showError(message) {
         errorBox.textContent = message;
         errorBox.hidden = false;
     }
 
+    /* ------------------------------ 头图 ------------------------------ */
+
+    function renderHero(url) {
+        heroInput.value = url || '';
+        heroImage.src = url || defaultHero;
+    }
+
+    heroPick.addEventListener('click', () => {
+        /** @type {any} */ (window).openMediaPicker((item) => {
+            renderHero('/uploads/' + item.filename);
+        });
+    });
+
+    heroReset.addEventListener('click', () => renderHero(''));
+
+    /* ------------------------------ 加载 ------------------------------ */
+
     // 字体列表来自服务端：只有真的生成了 woff2 的才会出现
     async function loadOptions() {
         try {
             const res = await fetch('/api/options');
-            if (!res.ok) return;
+            if (!res.ok) return {};
 
             const data = await res.json();
 
@@ -29,13 +54,16 @@
                 option.textContent = font.label;
                 fontSelect.appendChild(option);
             }
+
+            if (data.defaultHero) defaultHero = data.defaultHero;
+            return data;
         } catch (err) {
-            // 拿不到就只留“系统字体”
+            return {};
         }
     }
 
     async function load() {
-        await loadOptions();
+        const options = await loadOptions();
 
         const res = await fetch('/api/settings');
         if (!res.ok) throw new Error('加载失败');
@@ -47,8 +75,10 @@
         fontSelect.value = settings.site_font || '';
         beianInput.value = settings.site_beian || '';
 
+        // 头图：没设置就显示默认那张
+        renderHero(settings.site_hero || '');
+
         // 白名单：没配置过就显示当前生效的那几个，省得空白让人猜
-        const options = await fetch('/api/options').then((res) => res.json()).catch(() => ({}));
         embedHostsInput.value = settings.embed_hosts || (options.embedHosts || []).join('\n');
 
         document.title = '站点设置 · ' + (settings.site_title || '我的博客');
@@ -68,6 +98,7 @@
                 site_font: fontSelect.value,
                 site_beian: beianInput.value.trim(),
                 embed_hosts: embedHostsInput.value.trim(),
+                site_hero: heroInput.value.trim(),
             }),
         });
 

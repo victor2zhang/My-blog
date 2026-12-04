@@ -1917,6 +1917,37 @@ html[data-fontsize="l"] {
   cursor: pointer;
 }
 
+/* 设置页的头图选择 */
+.hero-field {
+  display: block;
+  margin-top: 8px;
+}
+
+.hero-preview {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.hero-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
+}
+
 /* ------------------------------- 主题切换 ------------------------------- */
 
 .theme-toggle {
