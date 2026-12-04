@@ -17,6 +17,7 @@ const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
 const { renderPostPage, renderPagePage, renderNotFound, renderHomePage, renderListPage, renderFooter, escapeHtml } = require('./render.js');
 const { renderFeed } = require('./feed.js');
 const { renderMarkdown } = require('./markdown.js');
+const { setEmbedHosts, getEmbedHosts } = require('./markdown.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
 const port = 3002;
@@ -217,6 +218,28 @@ function buildFooter(siteTitle) {
         beian: getSetting('site_beian', ''),
     });
 }
+
+/**
+ * 把「允许嵌入的域名」配置拆成数组
+ * 接受换行、逗号、空格分隔；顺手去掉协议和路径
+ * @param {string} raw
+ * @returns {string[]}
+ */
+function parseHostList(raw) {
+    return String(raw || '')
+        .split(/[\s,，;；]+/)
+        .map((item) => item.trim().toLowerCase())
+        .map((item) => item.replace(/^https?:\/\//, '').replace(/\/.*$/, ''))
+        .filter(Boolean);
+}
+
+/** 从设置里读白名单并应用（空 = 用内置默认） */
+function applyEmbedHosts() {
+    setEmbedHosts(parseHostList(getSetting('embed_hosts', '')));
+}
+
+// 启动时先应用一次
+applyEmbedHosts();
 
 /**
  * 发一个完整 HTML 页面
@@ -818,12 +841,13 @@ Sitemap: ${siteUrl}/sitemap.xml
     }
 
 
-    // 可选项（主题、布局、字体），给设置页用
+    // 可选项（主题、布局、字体、嵌入白名单），给设置页和编辑器用
     if (req.method === 'GET' && pathname === '/api/options') {
         return json(res, 200, {
             themes: THEMES,
             layouts: LAYOUTS,
             fonts: availableFonts().map((font) => ({ id: font.id, label: font.label })),
+            embedHosts: getEmbedHosts(),
         });
     }
 
@@ -868,6 +892,13 @@ Sitemap: ${siteUrl}/sitemap.xml
             if (font !== null) {
                 const ok = availableFonts().some((item) => item.id === font);
                 setSetting('site_font', ok ? font : '');
+            }
+
+            // 允许嵌入的域名：存原文，解析成数组后立即生效
+            const embedHosts = form.get('embed_hosts');
+            if (embedHosts !== null) {
+                setSetting('embed_hosts', embedHosts.trim());
+                applyEmbedHosts();
             }
 
             json(res, 200, getAllSettings());

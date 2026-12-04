@@ -1482,6 +1482,38 @@ test('编辑器有嵌入视频按钮和脚本', async () => {
     assert.ok(page.includes('/embed-dialog.js'), '应引入弹窗脚本');
 });
 
+test('嵌入白名单可后台配置', async () => {
+    const { setEmbedHosts, getEmbedHosts } = require('../markdown.js');
+
+    // 默认是内置那四个
+    assert.ok(getEmbedHosts().includes('player.bilibili.com'));
+
+    // 配成自定义域名
+    const saved = await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ embed_hosts: 'my.example.com\ncdn.example.org' }).toString(),
+    });
+    assert.strictEqual(saved.status, 200);
+
+    const options = await (await fetch(base + '/api/options')).json();
+    assert.deepStrictEqual(options.embedHosts, ['my.example.com', 'cdn.example.org']);
+
+    // 新域名能过，老的不能
+    assert.ok(renderMarkdown('@embed https://my.example.com/player').includes('<iframe'));
+    assert.ok(!renderMarkdown('@embed https://player.bilibili.com/player.html').includes('<iframe'));
+
+    // 清空 → 回到内置默认
+    await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ embed_hosts: '' }).toString(),
+    });
+
+    setEmbedHosts([]);
+    assert.ok(getEmbedHosts().includes('player.bilibili.com'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

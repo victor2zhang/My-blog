@@ -8,6 +8,7 @@
     const layoutSelect = /** @type {HTMLSelectElement} */ (document.getElementById('layout-select'));
     const fontSelect = /** @type {HTMLSelectElement} */ (document.getElementById('font-select'));
     const beianInput = /** @type {HTMLInputElement} */ (document.getElementById('beian-input'));
+    const embedHostsInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('embed-hosts-input'));
 
     function showError(message) {
         errorBox.textContent = message;
@@ -45,6 +46,11 @@
         layoutSelect.value = settings.site_layout || 'minimal';
         fontSelect.value = settings.site_font || '';
         beianInput.value = settings.site_beian || '';
+
+        // 白名单：没配置过就显示当前生效的那几个，省得空白让人猜
+        const options = await fetch('/api/options').then((res) => res.json()).catch(() => ({}));
+        embedHostsInput.value = settings.embed_hosts || (options.embedHosts || []).join('\n');
+
         document.title = '站点设置 · ' + (settings.site_title || '我的博客');
     }
 
@@ -61,6 +67,7 @@
                 site_layout: layoutSelect.value,
                 site_font: fontSelect.value,
                 site_beian: beianInput.value.trim(),
+                embed_hosts: embedHostsInput.value.trim(),
             }),
         });
 

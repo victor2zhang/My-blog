@@ -219,6 +219,26 @@ const EMBED_HOSTS = [
     'player.vimeo.com',
 ];
 
+/** 实际生效的白名单：后台可以改，改完由 server 调 setEmbedHosts 更新 */
+let activeEmbedHosts = EMBED_HOSTS.slice();
+
+/**
+ * 设置允许嵌入的域名（传空数组 = 回到内置默认）
+ * @param {string[]} hosts
+ */
+function setEmbedHosts(hosts) {
+    const list = Array.isArray(hosts)
+        ? hosts.map((host) => String(host).trim().toLowerCase()).filter(Boolean)
+        : [];
+
+    activeEmbedHosts = list.length ? [...new Set(list)] : EMBED_HOSTS.slice();
+}
+
+/** @returns {string[]} */
+function getEmbedHosts() {
+    return activeEmbedHosts.slice();
+}
+
 /**
  * 校验内嵌地址
  * @param {string} raw
@@ -242,7 +262,7 @@ function safeEmbedUrl(raw) {
     }
 
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
-    if (!EMBED_HOSTS.includes(url.hostname.toLowerCase())) return '';
+    if (!activeEmbedHosts.includes(url.hostname.toLowerCase())) return '';
 
     return url.toString();
 }
@@ -288,7 +308,7 @@ function renderMarkdown(source) {
 
             if (!src) {
                 // 地址不在白名单：明确告诉作者，而不是悄悄吞掉
-                out.push(`<p class="embed-error">不支持的嵌入地址：${escapeHtml(embedMatch[1].slice(0, 120))}<br><small>只允许 ${EMBED_HOSTS.join('、')}</small></p>`);
+                out.push(`<p class="embed-error">不支持的嵌入地址：${escapeHtml(embedMatch[1].slice(0, 120))}<br><small>只允许 ${activeEmbedHosts.join('、')}</small></p>`);
                 continue;
             }
 
@@ -433,4 +453,7 @@ function toPlainText(source, max = 0) {
     return text;
 }
 
-module.exports = { renderMarkdown, toPlainText, escapeHtml, safeUrl, highlightCode, safeEmbedUrl, EMBED_HOSTS };
+module.exports = {
+    renderMarkdown, toPlainText, escapeHtml, safeUrl, highlightCode,
+    safeEmbedUrl, EMBED_HOSTS, setEmbedHosts, getEmbedHosts,
+};

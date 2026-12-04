@@ -8,12 +8,24 @@
  * 选项直接写进地址参数——这样存档的就是最终效果，不依赖渲染端再解释。
  */
 (function () {
-    const HOSTS = [
+    const DEFAULT_HOSTS = [
         'player.bilibili.com',
         'www.youtube.com',
         'www.youtube-nocookie.com',
         'player.vimeo.com',
     ];
+
+    /** 实际白名单：从后台设置读，读不到就用默认 */
+    let HOSTS = DEFAULT_HOSTS.slice();
+
+    fetch('/api/options')
+        .then((res) => res.json())
+        .then((data) => {
+            if (Array.isArray(data.embedHosts) && data.embedHosts.length) HOSTS = data.embedHosts;
+        })
+        .catch(() => {
+            // 拿不到就用默认
+        });
 
     /** 允许直接粘贴 <iframe ...>，把 src 抠出来 */
     function extractSrc(text) {
@@ -63,17 +75,27 @@
     /** 从已有的一行里读出地址、说明和选项 */
     function parseExisting(line) {
         const body = line.replace(/^@embed\s+/, '').trim();
-        const space = body.search(/\s/);
-        const address = space === -1 ? body : body.slice(0, space);
-        const caption = space === -1 ? '' : body.slice(space + 1).trim();
+
+        // 整段 iframe 也认：把 src 抠出来，其它属性丢掉
+        const iframeMatch = /<iframe[^>]*\ssrc=["']([^"']+)["']/i.exec(body);
+
+        let address = '';
+        let caption = '';
+
+        if (iframeMatch) {
+            address = iframeMatch[1];
+        } else {
+            const space = body.search(/\s/);
+            address = space === -1 ? body : body.slice(0, space);
+            caption = space === -1 ? '' : body.slice(space + 1).trim();
+        }
 
         const src = normalize(address);
 
         let options = { autoplay: false, danmaku: false, highQuality: true };
 
         if (src) {
-            const url = new URL(src);
-            const params = url.searchParams;
+            const params = new URL(src).searchParams;
             options = {
                 autoplay: params.get('autoplay') === '1',
                 danmaku: params.get('danmaku') === '1',
