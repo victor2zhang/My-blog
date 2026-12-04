@@ -224,7 +224,7 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
 
             return `<details class="side-cat">
                 <summary>
-                    <span class="side-name">${escapeHtml(category.name)}</span>
+                    <a class="side-name" href="/category/${escapeHtml(category.slug)}">${escapeHtml(category.name)}</a>
                     <span class="side-count">${category.post_count}</span>
                 </summary>
                 <ul class="side-posts">

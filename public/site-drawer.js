@@ -61,4 +61,10 @@
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && isOpen()) open(false);
     });
+
+    /* 分类名是链接：点它应该进分类页，而不是展开下拉
+       （阻止冒泡到 <summary>，但不阻止默认跳转） */
+    document.querySelectorAll('.side-cat summary a').forEach((link) => {
+        link.addEventListener('click', (event) => event.stopPropagation());
+    });
 })();
