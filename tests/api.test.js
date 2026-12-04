@@ -1290,8 +1290,15 @@ test('分页：两页不重复，超出页码 404', async () => {
     assert.ok(page1.includes('rel="next"'), '第一页应有下一页');
     assert.ok(page2.includes('rel="prev"'), '第二页应有上一页');
 
-    const ids1 = new Set([...page1.matchAll(/href="\/p\/(\d+)"/g)].map((m) => m[1]));
-    const ids2 = [...page2.matchAll(/href="\/p\/(\d+)"/g)].map((m) => m[1]);
+    // 只看文章列表那一段：侧栏也会列文章链接，不能算进来
+    const listOf = (html) => {
+        const start = html.indexOf('id="post-list"');
+        const end = html.indexOf('</ul>', start);
+        return html.slice(start, end);
+    };
+
+    const ids1 = new Set([...listOf(page1).matchAll(/href="\/p\/(\d+)"/g)].map((m) => m[1]));
+    const ids2 = [...listOf(page2).matchAll(/href="\/p\/(\d+)"/g)].map((m) => m[1]);
 
     assert.ok(ids2.length > 0, '第二页应该有文章');
     assert.ok(ids2.every((id) => !ids1.has(id)), '两页不该重复');

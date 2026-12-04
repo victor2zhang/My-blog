@@ -214,15 +214,30 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
     const items = renderPostItems(posts);
     const pagination = renderPagination({ page, totalPages, basePath: '/' });
 
-    /* 侧栏内容：分类索引 + 标签，只列有文章的 */
-    const categoryItems = categories
+    /* 侧栏内容：分类做成可展开的下拉，标签带篇数 */
+    const categoryBlocks = categories
         .filter((category) => Number(category.post_count) > 0)
-        .map((category) => `<li><a href="/category/${escapeHtml(category.slug)}"><span class="side-name">${escapeHtml(category.name)}</span><span class="side-count">${category.post_count}</span></a></li>`)
+        .map((category) => {
+            const postLinks = (category.posts || [])
+                .map((post) => `<li><a href="/p/${post.id}">${escapeHtml(post.title)}</a></li>`)
+                .join('');
+
+            return `<details class="side-cat">
+                <summary>
+                    <span class="side-name">${escapeHtml(category.name)}</span>
+                    <span class="side-count">${category.post_count}</span>
+                </summary>
+                <ul class="side-posts">
+                    ${postLinks || '<li class="side-empty">这个分类下还没有文章</li>'}
+                    <li class="side-more"><a href="/category/${escapeHtml(category.slug)}">查看全部 →</a></li>
+                </ul>
+            </details>`;
+        })
         .join('');
 
     const tagLinks = tags
         .filter((tag) => Number(tag.post_count) > 0)
-        .map((tag) => `<a href="/tag/${escapeHtml(tag.slug)}">${escapeHtml(tag.name)}</a>`)
+        .map((tag) => `<a href="/tag/${escapeHtml(tag.slug)}">${escapeHtml(tag.name)}<span class="side-tag-count">${tag.post_count}</span></a>`)
         .join('');
 
     const sidebar = `<button type="button" class="drawer-toggle" id="drawer-toggle" aria-controls="home-side" aria-expanded="false" aria-label="展开分类与标签">
@@ -231,7 +246,7 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
 <aside class="home-side" id="home-side" aria-label="分类与标签">
     <div class="side-block">
         <h2 class="side-title">分类</h2>
-        <ul class="side-list">${categoryItems || '<li class="side-empty">还没有分类</li>'}</ul>
+        ${categoryBlocks || '<p class="side-empty">还没有分类</p>'}
     </div>
     <div class="side-block">
         <h2 class="side-title">标签</h2>
@@ -239,10 +254,10 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
     </div>
 </aside>`;
 
-    // 手机上不用抽屉：一条折叠条就够了
+    // 手机上不用抽屉：一条折叠条就够了（分类下拉复用同一份内容）
     const mobileCategories = `<details class="mobile-cats">
         <summary>分类</summary>
-        <ul class="side-list">${categoryItems || '<li class="side-empty">还没有分类</li>'}</ul>
+        <div class="mobile-cats-body">${categoryBlocks || '<p class="side-empty">还没有分类</p>'}</div>
     </details>`;
 
     const body = `<div class="wrap home-wrap">

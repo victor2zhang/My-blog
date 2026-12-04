@@ -185,6 +185,27 @@ function json(res,status,data){
 const PAGE_SIZE = 10;
 
 /**
+ * 首页侧栏用：分类带上该分类下的文章标题，做成可展开的下拉
+ */
+function categoriesWithPosts() {
+    /** @type {Map<number, {id: number, title: string}[]>} */
+    const grouped = new Map();
+
+    for (const post of listPosts('published')) {
+        if (post.category_id == null) continue;
+
+        const key = Number(post.category_id);
+        const bucket = grouped.get(key) || [];
+        bucket.push({ id: Number(post.id), title: String(post.title) });
+        grouped.set(key, bucket);
+    }
+
+    return listCategories()
+        .filter((category) => Number(category.post_count) > 0)
+        .map((category) => ({ ...category, posts: grouped.get(category.id) || [] }));
+}
+
+/**
  * 页脚：每次请求现算，数据量很小
  * @param {string} siteTitle
  */
@@ -258,7 +279,6 @@ const server = http.createServer((req, res) =>{
         const siteDescription = getSetting('site_description', '');
 
         const page = Math.max(1, listRoute.page);
-
         /** @type {{categoryId?: number, tagId?: number}} */
         let filter = {};
         let name = '';
@@ -291,20 +311,24 @@ const server = http.createServer((req, res) =>{
         // 页码超出范围：给 404，别让人翻到空白页
         if (page > totalPages) return sendNotFoundPage(res, siteTitle);
 
-        const html = listRoute.kind === 'home'
-            ? renderHomePage({
+        let html = '';
+
+        if (listRoute.kind === 'home') {
+            html = renderHomePage({
                 siteTitle, siteDescription, posts, user, siteUrl,
                 page, totalPages,
-                categories: listCategories(),
+                categories: categoriesWithPosts(),
                 tags: listTags(),
                 footer: buildFooter(siteTitle),
                 ...viewOptions(req),
-            })
-            : renderListPage({
+            });
+        } else {
+            html = renderListPage({
                 siteTitle, kind: listRoute.kind, name, posts, total,
                 page, totalPages, basePath, user, siteUrl,
                 footer: buildFooter(siteTitle), ...viewOptions(req),
             });
+        }
 
         return sendHtml(res, html);
     }

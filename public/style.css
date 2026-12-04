@@ -1601,6 +1601,75 @@ html.drawer-open .drawer-arrow {
   color: var(--accent);
 }
 
+/* 分类下拉：summary 就是一行"名字 + 篇数"，点开列出文章 */
+.side-cat {
+  border-bottom: 1px solid var(--border);
+}
+
+.side-cat summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.side-cat summary::-webkit-details-marker {
+  display: none;
+}
+
+.side-cat summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 12px;
+  margin-right: 6px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  transition: transform 0.18s ease;
+}
+
+.side-cat[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.side-cat summary:hover .side-name {
+  color: var(--accent);
+}
+
+.side-cat .side-name {
+  flex: 1;
+}
+
+.side-posts {
+  margin: 0 0 10px;
+  padding: 0 0 0 18px;
+  list-style: none;
+  font-size: 0.84rem;
+}
+
+.side-posts li {
+  margin-bottom: 7px;
+  line-height: 1.5;
+}
+
+.side-posts a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.side-posts a:hover {
+  color: var(--accent);
+}
+
+.side-more a {
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
 .side-count {
   color: var(--muted);
   font-size: 0.76rem;
@@ -1613,6 +1682,9 @@ html.drawer-open .drawer-arrow {
 }
 
 .side-tags a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
   padding: 2px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
@@ -1625,6 +1697,17 @@ html.drawer-open .drawer-arrow {
 .side-tags a:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.side-tag-count {
+  color: var(--muted);
+  font-size: 0.68rem;
+  opacity: 0.75;
+}
+
+.side-tags a:hover .side-tag-count {
+  color: var(--accent);
+  opacity: 1;
 }
 
 .side-empty {
@@ -1663,8 +1746,8 @@ html.drawer-open .drawer-arrow {
   content: "▴";
 }
 
-.mobile-cats .side-list {
-  padding: 0 15px 14px;
+.mobile-cats .mobile-cats-body {
+  padding: 0 15px 12px;
 }
 
 /* 手机：没有抽屉，用列表上方的折叠条 */
