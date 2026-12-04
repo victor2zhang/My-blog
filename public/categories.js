@@ -32,9 +32,16 @@
     /* ------------------------------ 列表 ------------------------------ */
 
     function renderRow(category) {
+        // 没填短名的分类会退化成 cat-<id>，输入框里留空更诚实
+        const slugValue = /^cat-\d+$/.test(category.slug) ? '' : category.slug;
+
         return `
             <tr data-id="${category.id}">
                 <td class="name-cell"><span class="name-text">${escapeHtml(category.name)}</span></td>
+                <td class="slug-cell">
+                    <input class="slug-input" value="${escapeHtml(slugValue)}" placeholder="${escapeHtml(category.suggested || category.slug)}" spellcheck="false">
+                    <span class="slug-hint">/category/${escapeHtml(category.slug)}</span>
+                </td>
                 <td>${category.post_count}</td>
                 <td class="actions">
                     <button type="button" class="rename">改名</button>
@@ -51,7 +58,7 @@
         const categories = await res.json();
 
         if (!categories.length) {
-            tbody.innerHTML = '<tr><td colspan="3" class="empty">还没有分类</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" class="empty">还没有分类</td></tr>';
             return;
         }
 
@@ -67,7 +74,36 @@
 
             /** @type {HTMLButtonElement} */ (row.querySelector('.delete'))
                 .addEventListener('click', () => remove(category));
+
+            const slugInput = /** @type {HTMLInputElement} */ (row.querySelector('.slug-input'));
+            slugInput.addEventListener('change', () => saveSlug(slugInput, category));
+            slugInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') slugInput.blur();
+            });
         });
+    }
+
+    /* ------------------------------ 短名 ------------------------------ */
+
+    async function saveSlug(input, category) {
+        const typed = input.value.trim().toLowerCase();
+        const current = /^cat-\d+$/.test(category.slug) ? '' : category.slug;
+
+        if (typed === current) return;
+
+        const res = await fetch('/api/categories/' + category.id + '/slug', {
+            method: 'POST',
+            body: new URLSearchParams({ slug: typed }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+            load();
+        } else {
+            showError(data.error || '短名保存失败');
+            input.value = current;
+        }
     }
 
     /* ------------------------------ 改名 ------------------------------ */

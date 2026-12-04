@@ -3,16 +3,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
-        savePostDraft, publishPost, deletePost, setPostPinned,
+        savePostDraft, publishPost, deletePost, setPostPinned, queryPublishedPosts,
         findUserByUserName, getUserById,
-        listCategories, getCategoryById, createCategory, renameCategory, deleteCategory,
-        listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
+        listCategories, getCategoryById, getCategoryBySlug, setCategorySlug,
+        createCategory, renameCategory, deleteCategory,
+        listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags, getTagBySlug,
         listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
         createPage, savePageDraft, publishPage, deletePage,
         getAllSettings, setSetting,
         listMedia, getMediaById, createMedia, deleteMedia,
         getSetting } = require('./db.js');
-const { renderPostPage, renderPagePage, renderNotFound, renderHomePage, escapeHtml } = require('./render.js');
+const { renderPostPage, renderPagePage, renderNotFound, renderHomePage, renderListPage, escapeHtml } = require('./render.js');
 const { renderMarkdown } = require('./markdown.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
@@ -114,8 +115,7 @@ function json(res,status,data){
  * @param {string} urlPath
  * @param {import('node:http').IncomingMessage} [req] 传了就能用 304 协商缓存
  * @returns {boolean} 是否处理了这个请求
- */
-function serverStatic(res, urlPath, req) {
+ */function serverStatic(res, urlPath, req) {
     const rel = urlPath.replace(/^\/+/, '');
 
     const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
@@ -153,6 +153,54 @@ function serverStatic(res, urlPath, req) {
     return true;
 }
 
+/* ------------------------------ 列表页工具 ------------------------------ */
+
+/** 每页文章数 */
+const PAGE_SIZE = 10;
+
+/**
+ * 发一个完整 HTML 页面
+ * @param {import('node:http').ServerResponse} res
+ * @param {string} html
+ * @param {number} [status]
+ */
+function sendHtml(res, html, status = 200) {
+    res.writeHead(status, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Length': Buffer.byteLength(html),
+    });
+    res.end(html);
+}
+
+/**
+ * 发 404 页面
+ * @param {import('node:http').ServerResponse} res
+ * @param {string} siteTitle
+ */
+function sendNotFoundPage(res, siteTitle) {
+    sendHtml(res, renderNotFound(siteTitle), 404);
+}
+
+/**
+ * 认出"列表页"的地址
+ * @param {string} pathname
+ * @returns {{kind: 'home'|'category'|'tag', slug: string, page: number}|null}
+ */
+function matchListRoute(pathname) {
+    if (pathname === '/') return { kind: 'home', slug: '', page: 1 };
+
+    let m = pathname.match(/^\/page\/(\d+)$/);
+    if (m) return { kind: 'home', slug: '', page: Number(m[1]) };
+
+    m = pathname.match(/^\/(category|tag)\/([^/]+)$/);
+    if (m) return { kind: /** @type {any} */ (m[1]), slug: decodeURIComponent(m[2]), page: 1 };
+
+    m = pathname.match(/^\/(category|tag)\/([^/]+)\/page\/(\d+)$/);
+    if (m) return { kind: /** @type {any} */ (m[1]), slug: decodeURIComponent(m[2]), page: Number(m[3]) };
+
+    return null;
+}
+
 const server = http.createServer((req, res) =>{
 
     const pathname = req.url.split('?')[0];
@@ -164,25 +212,57 @@ const server = http.createServer((req, res) =>{
     // 站点根地址（给 canonical / og:url / sitemap 用）
     const siteUrl = 'http://' + (req.headers.host || `127.0.0.1:${port}`);
 
-    // 首页：直接渲染完整 HTML（SEO + 首屏）
-    if (req.method === 'GET' && pathname === '/') {
+    // 列表页：首页 / 分类页 / 标签页 / 分页（服务端渲染，SEO + 首屏）
+    const listRoute = req.method === 'GET' ? matchListRoute(pathname) : null;
+    if (listRoute) {
         const siteTitle = getSetting('site_title', '我的博客');
         const siteDescription = getSetting('site_description', '');
-        const html = renderHomePage({
-            siteTitle,
-            siteDescription,
-            posts: listPosts('published'),
-            user,
-            siteUrl,
-            ...viewOptions(req),
+
+        const page = Math.max(1, listRoute.page);
+
+        /** @type {{categoryId?: number, tagId?: number}} */
+        let filter = {};
+        let name = '';
+        let basePath = '/';
+
+        if (listRoute.kind === 'category') {
+            const category = getCategoryBySlug(listRoute.slug);
+            if (!category) return sendNotFoundPage(res, siteTitle);
+
+            filter = { categoryId: category.id };
+            name = category.name;
+            basePath = '/category/' + category.slug;
+        } else if (listRoute.kind === 'tag') {
+            const tag = getTagBySlug(listRoute.slug);
+            if (!tag) return sendNotFoundPage(res, siteTitle);
+
+            filter = { tagId: tag.id };
+            name = tag.name;
+            basePath = '/tag/' + tag.slug;
+        }
+
+        const { posts, total } = queryPublishedPosts({
+            ...filter,
+            limit: PAGE_SIZE,
+            offset: (page - 1) * PAGE_SIZE,
         });
 
-        res.writeHead(200, {
-            'Content-Type': 'text/html; charset=utf-8',
-            'Content-Length': Buffer.byteLength(html),
-        });
-        res.end(html);
-        return;
+        const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+        // 页码超出范围：给 404，别让人翻到空白页
+        if (page > totalPages) return sendNotFoundPage(res, siteTitle);
+
+        const html = listRoute.kind === 'home'
+            ? renderHomePage({
+                siteTitle, siteDescription, posts, user, siteUrl,
+                page, totalPages, ...viewOptions(req),
+            })
+            : renderListPage({
+                siteTitle, kind: listRoute.kind, name, posts, total,
+                page, totalPages, basePath, user, siteUrl, ...viewOptions(req),
+            });
+
+        return sendHtml(res, html);
     }
 
     // 站点地图
@@ -191,6 +271,14 @@ const server = http.createServer((req, res) =>{
 
         for (const post of listPosts('published')) urls.push(`${siteUrl}/p/${post.id}`);
         for (const page of listPages('published')) urls.push(`${siteUrl}/${page.slug}`);
+
+        for (const category of listCategories()) {
+            if (Number(category.post_count) > 0) urls.push(`${siteUrl}/category/${category.slug}`);
+        }
+
+        for (const tag of listTags()) {
+            if (Number(tag.post_count) > 0) urls.push(`${siteUrl}/tag/${tag.slug}`);
+        }
 
         const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -528,6 +616,27 @@ Sitemap: ${siteUrl}/sitemap.xml
                 // UNIQUE 约束失败 = 重名
                 json(res, 409, { error: '这个分类已经存在' });
             }
+        });
+        return;
+    }
+
+    // 设置分类短名（留空 = 恢复默认 cat-<id>）
+    const categorySlugMatch = pathname.match(/^\/api\/categories\/(\d+)\/slug$/);
+    if (categorySlugMatch && req.method === 'POST') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        const categoryId = Number(categorySlugMatch[1]);
+        if (!getCategoryById(categoryId)) return json(res, 404, { error: '分类不存在' });
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const slug = (new URLSearchParams(raw).get('slug') || '').trim();
+            const result = setCategorySlug(categoryId, slug);
+
+            if (!result.ok) return json(res, 409, { error: result.error });
+            json(res, 200, { ok: true, slug: result.slug });
         });
         return;
     }

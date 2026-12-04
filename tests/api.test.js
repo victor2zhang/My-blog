@@ -19,6 +19,25 @@ let base = '';
 let cookie = '';
 let createdId = 0;
 
+/**
+ * 在列表页里找一段内容：文章可能被分页挤到第二页之后
+ * @param {string} listPath 例如 '/' 或 '/category/ji-shu'
+ * @param {string} needle
+ */
+async function findInList(listPath, needle) {
+    const root = listPath.replace(/\/+$/, '');
+
+    for (let page = 1; page <= 30; page += 1) {
+        const target = page === 1 ? (root || '/') : `${root}/page/${page}`;
+        const html = await (await fetch(base + target)).text();
+
+        if (html.includes(needle)) return html;
+        if (!html.includes('rel="next"')) return '';
+    }
+
+    return '';
+}
+
 before(async () => {
     await new Promise((resolve) => server.listen(0, () => resolve(undefined)));
     const addr = server.address();
@@ -1140,7 +1159,7 @@ test('不填封面时自动用正文第一张图', async () => {
     });
     assert.strictEqual(created.status, 201);
 
-    const home = await (await fetch(base + '/')).text();
+    const home = await findInList('/', '/uploads/inner2.png');
     assert.ok(home.includes('/uploads/inner2.png'), '没有封面时应回退到正文图');
 });
 
@@ -1152,7 +1171,7 @@ test('摘要里的 Markdown 标记被去掉', async () => {
     });
     const { id } = await created.json();
 
-    const home = await (await fetch(base + '/')).text();
+    const home = await findInList('/', '加粗的正文');
     assert.ok(!home.includes('##测试标题'), '摘要里不该出现 ##');
     assert.ok(home.includes('测试标题'), '应该保留标题文字');
     assert.ok(home.includes('加粗的正文'), '应该去掉 ** 但保留文字');
@@ -1187,6 +1206,104 @@ test('代码块带语言标签和复制按钮的外框', async () => {
 test('没写语言的代码块显示"代码"', async () => {
     const html = renderMarkdown('```\n随便一段话\n```');
     assert.ok(html.includes('<span class="code-lang">代码</span>'));
+});
+
+/* ------------------------- 列表页 / 短名 / 分页 ------------------------- */
+
+test('分类页可以用短名访问，没填时用 cat-<id>', async () => {
+    const created = await fetch(base + '/api/categories', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'name=测试分类甲',
+    });
+    const category = await created.json();
+
+    // 没填短名 → cat-<id> 兜底
+    let res = await fetch(base + '/category/cat-' + category.id);
+    assert.strictEqual(res.status, 200);
+
+    // 填上短名后走新地址
+    const saved = await fetch(base + '/api/categories/' + category.id + '/slug', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'slug=test-a',
+    });
+    assert.strictEqual(saved.status, 200);
+
+    res = await fetch(base + '/category/test-a');
+    assert.strictEqual(res.status, 200);
+
+    // 旧兜底地址失效
+    res = await fetch(base + '/category/cat-' + category.id);
+    assert.strictEqual(res.status, 404);
+});
+
+test('分类短名不能重复', async () => {
+    const a = await (await fetch(base + '/api/categories', {
+        method: 'POST', headers: { cookie }, body: 'name=冲突甲',
+    })).json();
+
+    const b = await (await fetch(base + '/api/categories', {
+        method: 'POST', headers: { cookie }, body: 'name=冲突乙',
+    })).json();
+
+    await fetch(base + '/api/categories/' + a.id + '/slug', {
+        method: 'POST', headers: { cookie }, body: 'slug=dup-slug',
+    });
+
+    const res = await fetch(base + '/api/categories/' + b.id + '/slug', {
+        method: 'POST', headers: { cookie }, body: 'slug=dup-slug',
+    });
+
+    assert.strictEqual(res.status, 409);
+});
+
+test('标签页用拼音短名', async () => {
+    const tags = await (await fetch(base + '/api/tags')).json();
+    const tag = tags.find((t) => t.slug && t.post_count > 0);
+
+    assert.ok(tag, '应该有带短名的标签');
+
+    const res = await fetch(base + '/tag/' + tag.slug);
+    assert.strictEqual(res.status, 200);
+
+    const html = await res.text();
+    assert.ok(html.includes(tag.name), '标签页应显示标签名');
+});
+
+test('分页：两页不重复，超出页码 404', async () => {
+    for (let i = 1; i <= 12; i += 1) {
+        await fetch(base + '/api/posts', {
+            method: 'POST',
+            headers: { cookie },
+            body: new URLSearchParams({
+                title: '分页测试' + i,
+                body: '正文' + i,
+                action: 'publish',
+            }).toString(),
+        });
+    }
+
+    const page1 = await (await fetch(base + '/')).text();
+    const page2 = await (await fetch(base + '/page/2')).text();
+
+    assert.ok(page1.includes('rel="next"'), '第一页应有下一页');
+    assert.ok(page2.includes('rel="prev"'), '第二页应有上一页');
+
+    const ids1 = new Set([...page1.matchAll(/href="\/p\/(\d+)"/g)].map((m) => m[1]));
+    const ids2 = [...page2.matchAll(/href="\/p\/(\d+)"/g)].map((m) => m[1]);
+
+    assert.ok(ids2.length > 0, '第二页应该有文章');
+    assert.ok(ids2.every((id) => !ids1.has(id)), '两页不该重复');
+
+    const beyond = await fetch(base + '/page/999');
+    assert.strictEqual(beyond.status, 404);
+});
+
+test('sitemap 收录分类页和标签页', async () => {
+    const xml = await (await fetch(base + '/sitemap.xml')).text();
+    assert.ok(xml.includes('/category/'), '应该收录分类页');
+    assert.ok(xml.includes('/tag/'), '应该收录标签页');
 });
 
 test('登出后会话失效', async () => {

@@ -1,5 +1,6 @@
 const { DatabaseSync } = require('node:sqlite');
 const {hashPassword} = require('./auth');
+const { toSlug } = require('./pinyin.js');
 
 const db = new DatabaseSync(process.env.DB_PATH || 'blog.db');
 
@@ -141,6 +142,25 @@ if (ensureColumn('pages', 'draft_body', 'TEXT')) {
     console.log('迁移：pages 新增 draft_body 列');
 }
 
+// 短名（slug）：分类可手填，标签自动拼音
+if (ensureColumn('categories', 'slug', 'TEXT')) {
+    console.log('迁移：categories 新增 slug 列');
+}
+if (ensureColumn('tags', 'slug', 'TEXT')) {
+    console.log('迁移：tags 新增 slug 列');
+}
+
+// 老标签补上短名（新标签在创建时就有了）
+(function backfillTagSlugs() {
+    const rows = db.prepare("SELECT id, name FROM tags WHERE slug IS NULL OR slug = ''").all();
+
+    for (const row of rows) {
+        db.prepare('UPDATE tags SET slug = ? WHERE id = ?').run(uniqueTagSlug(row.name, row.id), row.id);
+    }
+
+    if (rows.length) console.log('迁移：' + rows.length + ' 个标签补上短名');
+})();
+
 const userRow = db.prepare(`SELECT COUNT(*) AS n FROM users`).get();
 
 if(userRow.n===0){
@@ -192,6 +212,59 @@ function listPosts(status = 'published') {
 /** 置顶 / 取消置顶 */
 function setPostPinned(id, pinned) {
     db.prepare('UPDATE posts SET pinned = ? WHERE id = ?').run(pinned ? 1 : 0, id);
+}
+
+/**
+ * 列表页查询：按分类或标签过滤，带分页
+ * @param {{categoryId?: number|null, tagId?: number|null, limit?: number, offset?: number}} options
+ */
+function queryPublishedPosts(options = {}) {
+    const { categoryId = null, tagId = null, limit = 10, offset = 0 } = options;
+
+    const where = ["p.status = 'published'"];
+    /** @type {(string|number)[]} */
+    const params = [];
+
+    if (categoryId != null) {
+        where.push('p.category_id = ?');
+        params.push(categoryId);
+    }
+
+    if (tagId != null) {
+        where.push('p.id IN (SELECT post_id FROM post_tags WHERE tag_id = ?)');
+        params.push(tagId);
+    }
+
+    const clause = where.join(' AND ');
+
+    const total = Number(
+        db.prepare(`SELECT COUNT(*) AS n FROM posts p WHERE ${clause}`).get(...params).n
+    );
+
+    const rows = db.prepare(`
+        SELECT p.id, p.title, p.body, p.category_id, p.published_at,
+               p.pinned, p.cover, p.summary, c.name AS category
+        FROM posts p
+        LEFT JOIN categories c ON c.id = p.category_id
+        WHERE ${clause}
+        ORDER BY p.pinned DESC, p.id
+        LIMIT ? OFFSET ?
+    `).all(...params, limit, offset);
+
+    return {
+        total,
+        posts: rows.map((row) => ({
+            id: row.id,
+            title: row.title,
+            body: row.body,
+            category_id: row.category_id,
+            category: row.category,
+            published_at: row.published_at,
+            pinned: Number(row.pinned) === 1,
+            cover: row.cover || '',
+            summary: row.summary || '',
+        })),
+    };
 }
 
 function createPost(title, body, categoryId, status = 'published', cover = '', summary = '') {
@@ -342,18 +415,55 @@ function getPostPreview(id) {
 
 // ---------------- 分类 ----------------
 
+/**
+ * 分类的对外短名：填了用填的，没填退化成 cat-<id>
+ * @param {Record<string, any>} row
+ */
+function categorySlug(row) {
+    return row.slug ? String(row.slug) : 'cat-' + row.id;
+}
+
+//分类列表（带有文章数量）
 function listCategories() {
-    return db.prepare(`
-        SELECT c.id, c.name, COUNT(p.id) AS post_count
+    const rows = db.prepare(`
+        SELECT c.id, c.name, c.slug, COUNT(p.id) AS post_count
         FROM categories c
         LEFT JOIN posts p ON p.category_id = c.id
         GROUP BY c.id
         ORDER BY c.name
     `).all();
+
+    return rows.map((row) => ({
+        id: Number(row.id),
+        name: String(row.name),
+        slug: categorySlug(row),
+        post_count: Number(row.post_count),
+        suggested: toSlug(String(row.name)),
+    }));
 }
 
+/** @returns {{id:number, name:string, slug:string}|null} */
 function getCategoryById(id) {
-    return db.prepare('SELECT id, name FROM categories WHERE id = ?').get(id);
+    const row = db.prepare('SELECT id, name, slug FROM categories WHERE id = ?').get(id);
+    if (!row) return null;
+    return { id: Number(row.id), name: String(row.name), slug: categorySlug(row) };
+}
+
+/** @returns {{id:number, name:string, slug:string}|null} */
+function getCategoryBySlug(slug) {
+    if (!slug) return null;
+
+    const row = db.prepare('SELECT id, name, slug FROM categories WHERE slug = ?').get(slug);
+    if (row) return { id: Number(row.id), name: String(row.name), slug: categorySlug(row) };
+
+    // 没填短名的分类用 cat-<id> 兜底
+    const fallback = /^cat-(\d+)$/.exec(String(slug));
+    if (fallback) {
+        const byId = db.prepare('SELECT id, name, slug FROM categories WHERE id = ?').get(Number(fallback[1]));
+        if (byId && !byId.slug) return { id: Number(byId.id), name: String(byId.name), slug: categorySlug(byId) };
+    }
+
+    return null;
 }
 
 function createCategory(name) {
@@ -371,26 +481,73 @@ function renameCategory(id, name) {
     db.prepare('UPDATE categories SET name = ? WHERE id = ?').run(name, id);
 }
 
+/** 设置分类短名；传空串表示恢复默认 cat-<id> */
+function setCategorySlug(id, slug) {
+    const clean = String(slug || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
+
+    if (clean) {
+        const clash = db.prepare('SELECT id FROM categories WHERE slug = ? AND id IS NOT ?').get(clean, id);
+        if (clash) return { ok: false, error: '这个短名已经被别的分类用了' };
+    }
+
+    db.prepare('UPDATE categories SET slug = ? WHERE id = ?').run(clean || null, id);
+    return { ok: true, slug: clean };
+}
+
 //列出所有标签（带有文章数量）
 function listTags(){
-    return db.prepare(`SELECT t.id, t.name, COUNT(pt.post_id) AS post_count
+    const rows = db.prepare(`SELECT t.id, t.name, t.slug, COUNT(pt.post_id) AS post_count
         FROM tags t
         LEFT JOIN post_tags pt ON pt.tag_id = t.id
         GROUP BY t.id
         ORDER BY t.name`).all();
+
+    return rows.map((row) => ({
+        id: Number(row.id),
+        name: String(row.name),
+        slug: row.slug ? String(row.slug) : 'tag-' + row.id,
+        post_count: Number(row.post_count),
+    }));
+}
+
+/** @returns {{id:number, name:string, slug:string}|null} */
+function getTagBySlug(slug) {
+    if (!slug) return null;
+    const row = db.prepare('SELECT id, name, slug FROM tags WHERE slug = ?').get(slug);
+    if (!row) return null;
+    return { id: Number(row.id), name: String(row.name), slug: String(row.slug || 'tag-' + row.id) };
+}
+
+/** 生成一个没被占用的标签短名 */
+function uniqueTagSlug(name, id) {
+    const base = toSlug(name) || ('tag-' + (id || ''));
+
+    let candidate = base;
+    let n = 1;
+    while (true) {
+        const clash = id
+            ? db.prepare('SELECT id FROM tags WHERE slug = ? AND id IS NOT ?').get(candidate, id)
+            : db.prepare('SELECT id FROM tags WHERE slug = ?').get(candidate);
+        if (!clash) return candidate;
+        n += 1;
+        candidate = base + '-' + n;
+    }
 }
 
 function findOrCreateTag(name){
     //带着名字找标签，没有就新建
-    const found = db.prepare(`SELECT id, name FROM tags WHERE name = ?`).get(name);
-    if (found) return found;
+    const found = db.prepare(`SELECT id, name, slug FROM tags WHERE name = ?`).get(name);
+    if (found) return { id: found.id, name: found.name };
 
      const info = db.prepare('INSERT INTO tags(name) VALUES (?)').run(name);
-     return { id: Number(info.lastInsertRowid), name };
+     const id = Number(info.lastInsertRowid);
+     db.prepare('UPDATE tags SET slug = ? WHERE id = ?').run(uniqueTagSlug(name, id), id);
+
+     return { id, name };
 }
 
 function renameTag(id, name) {
-    //改标签名
+    //改标签名（短名保持不变，旧链接不会失效）
     db.prepare('UPDATE tags SET name = ? WHERE id = ?').run(name, id);
 }
 
@@ -600,9 +757,10 @@ function getUserById(id){
 
 module.exports = {
     listPosts, createPost, getPostById, getPostRow, getPostPreview,
-    savePostDraft, publishPost, deletePost, setPostPinned,
-    listCategories, getCategoryById, createCategory, renameCategory, deleteCategory,
-    listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
+    savePostDraft, publishPost, deletePost, setPostPinned, queryPublishedPosts,
+    listCategories, getCategoryById, getCategoryBySlug, setCategorySlug,
+    createCategory, renameCategory, deleteCategory,
+    listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags, getTagBySlug,
     listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,
     createPage, savePageDraft, publishPage, deletePage,
     getAllSettings, getSetting, setSetting,

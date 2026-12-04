@@ -72,25 +72,14 @@ ${body}
 `;
 }
 
-/* ------------------------------- 首页 ------------------------------- */
+/* ---------------------------- 列表项（共用） ---------------------------- */
 
 /**
- * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string, layout?: string, themeFile?: string }} options
+ * 把文章数组渲染成一串 <li>，首页 / 分类页 / 标签页共用
+ * @param {any[]} posts
  */
-function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layout, themeFile }) {
-    const site = siteTitle || SITE_FALLBACK;
-
-    // 访客看不到任何入口；只有登录后才出现管理条
-    const adminBar = user
-        ? `<div class="admin-bar">
-            <span>${escapeHtml(user.username)}</span>
-            <a href="/admin">管理</a>
-            <a href="/new">写文章</a>
-            <form method="post" action="/logout" class="inline-form"><button type="submit">退出</button></form>
-        </div>`
-        : '';
-
-    const items = posts.map((post) => {
+function renderPostItems(posts) {
+    return posts.map((post) => {
         const date = formatDate(post.published_at);
         const category = post.category
             ? `<span class="cat">${escapeHtml(post.category)}</span>`
@@ -124,6 +113,52 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
                 </div>
             </li>`;
     }).join('');
+}
+
+/** 分页条：只有一页时不渲染 */
+function renderPagination({ page, totalPages, basePath }) {
+    if (totalPages <= 1) return '';
+
+    const base = basePath.replace(/\/+$/, '');
+    const link = (n) => (n === 1 ? base + '/' : `${base}/page/${n}`);
+
+    const parts = [];
+
+    if (page > 1) {
+        parts.push(`<a href="${link(page - 1)}" rel="prev">← 上一页</a>`);
+    }
+
+    parts.push(`<span class="page-now">${page} / ${totalPages}</span>`);
+
+    if (page < totalPages) {
+        parts.push(`<a href="${link(page + 1)}" rel="next">下一页 →</a>`);
+    }
+
+    return `<nav class="pagination">${parts.join('')}</nav>`;
+}
+
+/** 登录后的管理条（首页和列表页共用） */
+function renderAdminBar(user) {
+    if (!user) return '';
+
+    return `<div class="admin-bar">
+            <span>${escapeHtml(user.username)}</span>
+            <a href="/admin">管理</a>
+            <a href="/new">写文章</a>
+            <form method="post" action="/logout" class="inline-form"><button type="submit">退出</button></form>
+        </div>`;
+}
+
+/* ------------------------------- 首页 ------------------------------- */
+
+/**
+ * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string, layout?: string, themeFile?: string, page?: number, totalPages?: number }} options
+ */
+function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layout, themeFile, page = 1, totalPages = 1 }) {
+    const site = siteTitle || SITE_FALLBACK;
+    const adminBar = renderAdminBar(user);
+    const items = renderPostItems(posts);
+    const pagination = renderPagination({ page, totalPages, basePath: '/' });
 
     const body = `<div class="wrap">
 ${adminBar}<header class="site-header">
@@ -132,6 +167,7 @@ ${adminBar}<header class="site-header">
 </header>
 <main>
     <ul id="post-list">${items || '<li class="empty">还没有文章</li>'}</ul>
+    ${pagination}
 </main>
 </div>`;
 
@@ -139,7 +175,46 @@ ${adminBar}<header class="site-header">
         title: site,
         description: siteDescription || '',
         body,
-        canonical: siteUrl + '/',
+        canonical: siteUrl + (page > 1 ? `/page/${page}` : '/'),
+        type: 'website',
+        layout,
+        themeFile,
+    });
+}
+
+/* ---------------------------- 分类页 / 标签页 ---------------------------- */
+
+/**
+ * @param {{ siteTitle: string, kind: 'category'|'tag', name: string, posts: any[], total: number, page: number, totalPages: number, basePath: string, user: any, siteUrl: string, layout?: string, themeFile?: string }} options
+ */
+function renderListPage({ siteTitle, kind, name, posts, total, page, totalPages, basePath, user, siteUrl, layout, themeFile }) {
+    const site = siteTitle || SITE_FALLBACK;
+    const adminBar = renderAdminBar(user);
+    const items = renderPostItems(posts);
+    const pagination = renderPagination({ page, totalPages, basePath });
+
+    const kicker = kind === 'category' ? '分类' : '标签';
+    const pageSuffix = page > 1 ? ` · 第 ${page} 页` : '';
+    const title = `${name}${pageSuffix} · ${site}`;
+
+    const body = `<div class="wrap">
+${adminBar}<header class="list-header">
+    <p class="list-kicker">${kicker}</p>
+    <h1 class="list-title">${escapeHtml(name)}</h1>
+    <p class="list-count">共 ${total} 篇${pageSuffix}</p>
+</header>
+<main>
+    <ul id="post-list">${items || '<li class="empty">这个' + kicker + '下还没有文章</li>'}</ul>
+    ${pagination}
+    <p class="back"><a href="/">← 返回首页</a></p>
+</main>
+</div>`;
+
+    return htmlShell({
+        title,
+        description: `${kicker}「${name}」下的全部文章，共 ${total} 篇。`,
+        body,
+        canonical: siteUrl + (page > 1 ? `${basePath}/page/${page}` : basePath),
         type: 'website',
         layout,
         themeFile,
@@ -264,6 +339,7 @@ module.exports = {
     escapeHtml,
     renderBody,
     renderHomePage,
+    renderListPage,
     renderPostPage,
     renderPagePage,
     renderNotFound,

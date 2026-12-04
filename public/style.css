@@ -1247,6 +1247,78 @@ html[data-theme="dark"] .tok-keyword {
   margin: 0;
 }
 
+/* 列表页：分类页 / 标签页的页头与分页条 */
+.list-header {
+  padding: 56px 0 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.list-kicker {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.list-title {
+  margin: 0;
+  font-size: 2.2rem;
+  letter-spacing: -0.02em;
+}
+
+.list-count {
+  margin: 8px 0 18px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 34px 0 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.pagination .page-now {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.pagination a {
+  color: var(--accent);
+}
+
+.list-header + main .back {
+  margin-top: 26px;
+}
+
+/* 分类管理页的短名输入 */
+.slug-cell {
+  white-space: nowrap;
+}
+
+.slug-input {
+  width: 130px;
+  margin-top: 0;
+  padding: 5px 9px;
+  font-size: 0.84rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.slug-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
 /* ------------------------------- 主题切换 ------------------------------- */
 
 .theme-toggle {
