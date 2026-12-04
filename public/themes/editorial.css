@@ -1,0 +1,363 @@
+/* ==========================================================================
+   主题：editorial（编辑式杂志 · 样稿）
+   --------------------------------------------------------------------------
+   只覆盖令牌和组件样式，不改 HTML、不改 server.js。
+   切换：设置页选 "editorial"，或临时用 ?theme=editorial 预览。
+   删除本文件即可完整退回原样。
+   ========================================================================== */
+
+:root {
+  /* 纸与墨 */
+  --bg: #faf8f4;
+  --surface: #ffffff;
+  --text: #171614;
+  --text-soft: #423d37;
+  --muted: #8b857a;
+  --border: #e7e1d6;
+  --border-strong: #d6cdbd;
+  --accent: #b23a26;
+  --accent-soft: #f6ece7;
+  --danger: #a3271b;
+
+  --radius: 4px;
+  --radius-sm: 4px;
+
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+
+  --size-base: 17px;
+  --size-h1: 2.4rem;
+  --size-h2: 1.6rem;
+  --size-list: 1.6rem;
+  --size-small: 0.76rem;
+
+  --line-base: 1.85;
+  --line-read: 1.95;
+
+  --space-3: 24px;
+  --space-4: 40px;
+  --space-5: 64px;
+
+  --content-width: 760px;
+
+  /* 首页头图：换图只改这一行（或直接替换 /assets/hero-editorial.jpg） */
+  --hero-image: url("/assets/hero-editorial.jpg");
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #121110;
+  --surface: #1a1816;
+  --text: #ece7df;
+  --text-soft: #c6bdb1;
+  --muted: #8f877b;
+  --border: #2b2723;
+  --border-strong: #3b342d;
+  --accent: #e0705a;
+  --accent-soft: #2a1d19;
+}
+
+/* 头图是全出血的，裁掉可能出现的横向滚动 */
+html {
+  overflow-x: clip;
+}
+
+body {
+  font-size: var(--size-base);
+  line-height: var(--line-base);
+}
+
+/* ------------------------------- 首页头图 ------------------------------- */
+
+/* .site-header 只在首页出现，所以这里天然是“仅首页” */
+.site-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(380px, 58vh, 620px);
+  margin-inline: calc(50% - 50vw);
+  margin-bottom: 10px;
+  padding: clamp(150px, 26vh, 260px) max(24px, calc(50vw - 356px)) clamp(36px, 6vh, 64px);
+  border-bottom: 0;
+  background-color: #161412;
+  background-image:
+    linear-gradient(180deg, rgba(10, 9, 8, 0.12) 0%, rgba(10, 9, 8, 0.42) 54%, rgba(10, 9, 8, 0.88) 100%),
+    var(--hero-image);
+  background-size: cover;
+  background-position: center 40%;
+  color: #fff;
+}
+
+/* 无管理条时，头图顶到视口最上面 */
+.site-header:first-child {
+  margin-top: calc(-1 * var(--space-5));
+}
+
+/* 标题上方的朱红短线：给头图一个视觉锚点 */
+.site-header::before {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin-bottom: 22px;
+  background: var(--accent);
+}
+
+#site-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 1.4rem + 3.4vw, 4.2rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+}
+
+#site-title a {
+  color: #fff;
+}
+
+#site-title a:hover {
+  color: #fff;
+  opacity: 0.78;
+}
+
+.site-desc {
+  margin: 16px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+}
+
+/* ------------------------------- 文章列表 ------------------------------- */
+
+#post-list {
+  margin-top: 26px;
+}
+
+#post-list .post-item {
+  display: grid;
+  gap: 20px;
+  padding: 46px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* 有缩略图的条目：左图右文，图与标题在同一视线里 */
+#post-list .post-item:has(.post-thumb) {
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+#post-list .post-item:first-child {
+  padding-top: 10px;
+}
+
+#post-list .post-item:last-child {
+  border-bottom: 0;
+}
+
+/* 默认布局（minimal）会藏图和摘要；editorial 一律显示 */
+#post-list .post-thumb {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+#post-list .post-thumb img {
+  aspect-ratio: 4 / 3;
+  border: 0;
+  border-radius: 0;
+  transform: scale(1.001);
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+#post-list .post-thumb:hover img {
+  transform: scale(1.035);
+}
+
+#post-list .post-link {
+  display: inline;
+  padding-bottom: 2px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 1.1rem + 1.1vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  transition: background-size 0.35s ease, color 0.2s ease;
+}
+
+#post-list .post-link:hover {
+  color: var(--text);
+  background-size: 100% 1px;
+}
+
+#post-list .post-excerpt {
+  display: -webkit-box;
+  margin: 12px 0 0;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 1rem;
+  line-height: 1.8;
+  opacity: 1;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#post-list .post-meta {
+  margin-top: 10px;
+  font-size: var(--size-small);
+  letter-spacing: 0.12em;
+}
+
+#post-list .post-meta .cat {
+  padding: 1px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+
+/* ------------------------------- 文章页 -------------------------------- */
+
+.article {
+  max-width: 700px;
+  margin-inline: auto;
+}
+
+#post-title,
+#page-title {
+  margin: 0 0 16px;
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 1.5rem + 2.2vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+
+.article .post-meta {
+  margin-bottom: 36px;
+  font-size: var(--size-small);
+  letter-spacing: 0.12em;
+}
+
+#post-body,
+#page-body {
+  color: var(--text-soft);
+  font-size: 1.12rem;
+  line-height: var(--line-read);
+}
+
+#post-body p,
+#page-body p {
+  margin-bottom: 1.5em;
+}
+
+#post-body h2,
+#page-body h2 {
+  margin: 2.2em 0 0.7em;
+  font-size: 1.55rem;
+}
+
+#post-body h3,
+#page-body h3 {
+  margin: 1.8em 0 0.6em;
+  font-size: 1.22rem;
+}
+
+#post-body img,
+#page-body img {
+  margin: 2em 0;
+  border-radius: var(--radius);
+}
+
+#post-body blockquote,
+#page-body blockquote {
+  margin: 2em 0;
+  padding: 2px 0 2px 22px;
+  border-left: 3px solid var(--accent);
+  color: var(--text-soft);
+  font-style: normal;
+}
+
+#post-body a,
+#page-body a {
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+#post-tags {
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.back {
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+}
+
+.back a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.back a:hover {
+  color: var(--accent);
+}
+
+/* ------------------------------- 小屏适配 ------------------------------- */
+
+/* 手机端不铺头图，退回干净的标题区 */
+@media (max-width: 719px) {
+  .site-header,
+  .site-header:first-child {
+    min-height: 0;
+    margin-inline: 0;
+    margin-top: 0;
+    margin-bottom: 8px;
+    padding: 0 0 24px;
+    border-bottom: 1px solid var(--border);
+    background-image: none;
+    background-color: transparent;
+    color: var(--text);
+  }
+
+  #site-title a,
+  #site-title a:hover {
+    color: var(--text);
+  }
+
+  .site-desc {
+    margin-top: 10px;
+    color: var(--muted);
+  }
+
+  #post-list .post-item {
+    padding: 34px 0;
+  }
+
+  #post-list .post-item:has(.post-thumb) {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  #post-list .post-thumb img {
+    aspect-ratio: 16 / 9;
+  }
+
+  #post-list .post-link {
+    font-size: 1.42rem;
+  }
+
+  #post-body,
+  #page-body {
+    font-size: 1.06rem;
+  }
+}
