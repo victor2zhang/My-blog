@@ -156,7 +156,8 @@ sessions:    内存 Map（不在数据库里）
 
 手机（`≤900px`）不出图，只留深色底上的站名和按钮。
 
-头图素材：`public/assets/hero-anime.jpg`（墙纸站 wallhaven id `jervly`，二次元夕阳天台）。
+头图素材：`public/assets/hero-girl.jpg`（墙纸站 wallhaven，票选榜二次元少女）。
+备选：`hero-anime.jpg`（夕阳天台）、`hero-ink.jpg`（生成的水墨底）、`hero-editorial.jpg`（早期渐变底）。
 **版权未清**——用户明确说不介意；以后要长期公开，建议换成自己拍的或 CC0 素材。
 后台「站点设置 → 首页头图」可以随时换，也能「恢复默认」。
 
