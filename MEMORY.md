@@ -132,6 +132,32 @@ sessions:    内存 Map（不在数据库里）
 
 **加主题**：往 `public/themes/` 丢一个 `.css`，重启服务即可（启动时扫描目录）。
 
+**现在只剩 editorial 一套。** 多主题维护成本高，2026-12 已收敛。
+
+## 字体（中文子集）
+
+标题字体是**自托管的子集 woff2**，不是 CDN：
+
+| 文件 | 字体 | 大小 |
+|---|---|---|
+| `public/fonts/song.woff2` | 思源宋体 Source Han Serif SC | 1.75 MB |
+| `public/fonts/kai.woff2` | 霞鹜文楷 LXGW WenKai | 0.84 MB |
+
+**只加载选中的那一套**：服务端按设置注入 `<style>@font-face</style>`，另一套不会被下载。
+设置项 `site_font`（`song` / `kai` / 空）。
+
+**字符范围**：GB2312 一级汉字 3755 个 + ASCII + 常用标点 ≈ 3872 个字形。生僻字回退系统衬线。
+
+**怎么重新生成**（换字体或加字）：
+
+```powershell
+# 1. 装工具（沙箱里 pip 会失败，要下 wheel 解压，见 STEPS.md）
+# 2. 子集化
+python tools/subset-font.py <原字体> <字符文件> public/fonts/song.woff2
+```
+
+**注意**：`python -m fontTools.subset --output-file=...` 在 PowerShell 里传参会被吞，要用 Python 脚本调 API。
+
 ## 两个会话并行开发
 
 本项目同时有多个对话在改。**每次接手先做三件事**：
