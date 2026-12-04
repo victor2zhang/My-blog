@@ -32,4 +32,15 @@ function destroySession(token){
     sessions.delete(token);
 }
 
-module.exports={hashPassword,verifyPassword,createSession,getSessionUserId,destroySession};
+/**
+ * 让某个用户的其他会话失效（改完密码用），保留当前这一个
+ * @param {number} userId
+ * @param {string} keepToken
+ */
+function destroyOtherSessions(userId, keepToken){
+    for (const [token, id] of sessions){
+        if (id === userId && token !== keepToken) sessions.delete(token);
+    }
+}
+
+module.exports={hashPassword,verifyPassword,createSession,getSessionUserId,destroySession,destroyOtherSessions};

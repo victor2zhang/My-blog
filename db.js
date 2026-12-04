@@ -774,6 +774,19 @@ function getUserById(id){
     return db.prepare(`SELECT id, username FROM users WHERE id=?`).get(id);
 }
 
+/**
+ * 更新账号：用户名和/或密码
+ * @param {number} id
+ * @param {{ username: string, passwordHash?: string|null }} changes
+ */
+function updateUserAccount(id, { username, passwordHash }) {
+    if (passwordHash) {
+        db.prepare('UPDATE users SET username = ?, password_hash = ? WHERE id = ?').run(username, passwordHash, id);
+    } else {
+        db.prepare('UPDATE users SET username = ? WHERE id = ?').run(username, id);
+    }
+}
+
 module.exports = {
     listPosts, createPost, getPostById, getPostRow, getPostPreview,
     savePostDraft, publishPost, deletePost, setPostPinned, queryPublishedPosts,
@@ -785,5 +798,5 @@ module.exports = {
     createPage, savePageDraft, publishPage, deletePage,
     getAllSettings, getSetting, setSetting,
     listMedia, getMediaById, createMedia, deleteMedia,
-    findUserByUserName, createUser, getUserById,
+    findUserByUserName, createUser, getUserById, updateUserAccount,
 };

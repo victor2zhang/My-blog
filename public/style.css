@@ -2167,6 +2167,11 @@ html[data-fontsize="l"] {
   font-weight: 600;
 }
 
+/* 账号页这类窄表单 */
+.admin-form.narrow-form {
+  max-width: 520px;
+}
+
 /* ------------------------------- 主题切换 ------------------------------- */
 
 .theme-toggle {

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账号设置</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/theme.js"></script>
+</head>
+<body>
+    <div class="wrap wide">
+        <nav class="admin-nav">
+            <a href="/admin">← 回到后台</a>
+            <span class="divider">/</span>
+            <a href="/admin">文章</a>
+            <a href="/admin/categories">分类</a>
+            <a href="/admin/tags">标签</a>
+            <a href="/admin/pages">页面</a>
+            <a href="/admin/media">媒体</a>
+            <a href="/admin/settings">设置</a>
+            <strong>账号</strong>
+        </nav>
+
+        <p id="error" hidden></p>
+        <p id="saved" class="restore-hint" hidden>已保存。</p>
+
+        <form id="account-form" class="admin-form narrow-form">
+            <h2>账号设置</h2>
+            <p class="field-hint">改任何一项都要先验证当前密码。</p>
+
+            <p>
+                <label>当前密码<br>
+                    <input type="password" name="current" id="current-input" required autocomplete="current-password">
+                </label>
+            </p>
+
+            <p>
+                <label>用户名<br>
+                    <input name="username" id="username-input" required autocomplete="username">
+                </label>
+                <span class="field-hint">中英文、数字、下划线、点或短横线，2–24 个字符。</span>
+            </p>
+
+            <p>
+                <label>新密码（留空表示不修改）<br>
+                    <input type="password" name="password" id="password-input" autocomplete="new-password">
+                </label>
+                <span class="field-hint">至少 8 位。改密码后，其他设备上的登录会被踢掉。</span>
+            </p>
+
+            <p>
+                <label>确认新密码<br>
+                    <input type="password" name="confirm" id="confirm-input" autocomplete="new-password">
+                </label>
+            </p>
+
+            <div class="form-actions">
+                <button type="submit">保存</button>
+                <a href="/admin" class="link-button">取消</a>
+            </div>
+        </form>
+    </div>
+
+    <script src="/account.js"></script>
+</body>
+</html>

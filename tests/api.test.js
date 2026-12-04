@@ -1623,6 +1623,89 @@ test('选头图页需要登录，能列出所有 hero 图并能一键换', async
     assert.ok(!after.includes('javascript:alert(1)'), '非法地址不该写进页面');
 });
 
+test('账号：改用户名和密码', async () => {
+    // 未登录不能改
+    const guest = await fetch(base + '/api/account', {
+        method: 'POST',
+        body: new URLSearchParams({ current: 'admin123', username: 'x' }).toString(),
+    });
+    assert.strictEqual(guest.status, 401);
+
+    // 当前密码错
+    const wrong = await fetch(base + '/api/account', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ current: 'not-my-password', username: 'admin' }).toString(),
+    });
+    assert.strictEqual(wrong.status, 400);
+
+    // 新密码太短
+    const short = await fetch(base + '/api/account', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ current: 'admin123', username: 'admin', password: '123' }).toString(),
+    });
+    assert.strictEqual(short.status, 400);
+
+    // 正常改：用户名 + 密码
+    const changed = await fetch(base + '/api/account', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({
+            current: 'admin123',
+            username: 'owner',
+            password: 'newpass123',
+            confirm: 'newpass123',
+        }).toString(),
+    });
+    assert.strictEqual(changed.status, 200);
+
+    const result = await changed.json();
+    assert.strictEqual(result.username, 'owner');
+    assert.strictEqual(result.passwordChanged, true);
+
+    // 旧密码登不进去，新密码可以
+    const oldLogin = await fetch(base + '/api/login', {
+        method: 'POST',
+        body: 'username=owner&password=admin123',
+    });
+    assert.strictEqual(oldLogin.status, 401);
+
+    const newLogin = await fetch(base + '/api/login', {
+        method: 'POST',
+        body: 'username=owner&password=newpass123',
+    });
+    assert.strictEqual(newLogin.status, 200);
+
+    // 改回去，后面的用例还得用 admin / admin123
+    const restored = await fetch(base + '/api/account', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({
+            current: 'newpass123',
+            username: 'admin',
+            password: 'admin123',
+            confirm: 'admin123',
+        }).toString(),
+    });
+    assert.strictEqual(restored.status, 200);
+
+    // 当前会话仍然有效（改密码只踢别的设备）
+    const me = await fetch(base + '/api/me', { headers: { cookie } });
+    assert.strictEqual(me.status, 200);
+    assert.strictEqual((await me.json()).user.username, 'admin');
+});
+
+test('/admin/account 需要登录', async () => {
+    const guest = await fetch(base + '/admin/account', { redirect: 'manual' });
+    assert.strictEqual(guest.status, 302);
+    assert.strictEqual(guest.headers.get('location'), '/login');
+
+    const page = await (await fetch(base + '/admin/account', { headers: { cookie } })).text();
+    assert.ok(page.includes('id="account-form"'), '应该有账号表单');
+    assert.ok(page.includes('confirm-input'), '应该有确认密码框');
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

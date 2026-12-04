@@ -4,7 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         savePostDraft, publishPost, deletePost, setPostPinned, queryPublishedPosts,
-        findUserByUserName, getUserById,
+        findUserByUserName, getUserById, updateUserAccount,
         listCategories, getCategoryById, getCategoryBySlug, setCategorySlug,
         createCategory, renameCategory, deleteCategory,
         listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags, getTagBySlug,
@@ -18,7 +18,7 @@ const { renderPostPage, renderPagePage, renderNotFound, renderLandingPage, rende
 const { renderFeed } = require('./feed.js');
 const { renderMarkdown } = require('./markdown.js');
 const { setEmbedHosts, getEmbedHosts } = require('./markdown.js');
-const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
+const { hashPassword, verifyPassword, createSession, getSessionUserId, destroySession, destroyOtherSessions } = require('./auth.js');
 
 const port = 3002;
 
@@ -359,6 +359,64 @@ const server = http.createServer((req, res) =>{
 
     // 站点根地址（给 canonical / og:url / sitemap 用）
     const siteUrl = 'http://' + (req.headers.host || `127.0.0.1:${port}`);
+
+    // 账号设置页
+    if (req.method === 'GET' && pathname === '/admin/account') {
+        if (!user) {
+            res.writeHead(302, { Location: '/login' });
+            res.end();
+            return;
+        }
+
+        return serverStatic(res, '/account.html', req);
+    }
+
+    // 改用户名 / 改密码
+    if (req.method === 'POST' && pathname === '/api/account') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const form = new URLSearchParams(raw);
+            const current = form.get('current') || '';
+            const nextName = (form.get('username') || '').trim();
+            const nextPass = form.get('password') || '';
+            const confirm = form.get('confirm') || '';
+
+            const row = findUserByUserName(String(user.username));
+            if (!row || !verifyPassword(current, String(row.password_hash))) {
+                return json(res, 400, { error: '当前密码不对' });
+            }
+
+            if (!nextName) return json(res, 400, { error: '用户名不能为空' });
+            if (!/^[\w\u4e00-\u9fa5.-]{2,24}$/.test(nextName)) {
+                return json(res, 400, { error: '用户名只能包含中英文、数字、下划线、点或短横线，2–24 个字符' });
+            }
+
+            if (nextName !== user.username) {
+                const clash = findUserByUserName(nextName);
+                if (clash && Number(clash.id) !== Number(user.id)) {
+                    return json(res, 409, { error: '这个用户名已经被占用' });
+                }
+            }
+
+            if (nextPass) {
+                if (nextPass.length < 8) return json(res, 400, { error: '新密码至少 8 位' });
+                if (nextPass !== confirm) return json(res, 400, { error: '两次输入的密码不一致' });
+            }
+
+            const passwordHash = nextPass ? hashPassword(nextPass) : null;
+            updateUserAccount(Number(user.id), { username: nextName, passwordHash });
+
+            // 改了密码就把别的设备踢掉，当前这个留着
+            if (passwordHash) destroyOtherSessions(Number(user.id), String(token));
+
+            json(res, 200, { ok: true, username: nextName, passwordChanged: Boolean(passwordHash) });
+        });
+        return;
+    }
 
     // 头图对比页：大图铺开，点一下换上（普通表单 POST，不需要 JS）
     if (pathname === '/admin/hero') {
