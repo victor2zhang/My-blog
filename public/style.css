@@ -415,7 +415,7 @@ html[data-layout="card"] .post-body-wrap {
 /* ---------------------- 代码块外框：语言标签 + 复制按钮 ---------------------- */
 
 .code-figure {
-  margin: 24px 0;
+  margin: 18px 0;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -427,11 +427,11 @@ html[data-layout="card"] .post-body-wrap {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 14px;
+  padding: 4px 12px;
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface));
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   letter-spacing: 0.05em;
 }
 
@@ -441,29 +441,27 @@ html[data-layout="card"] .post-body-wrap {
 }
 
 .code-copy {
-  padding: 3px 11px;
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--surface);
+  padding: 1px 9px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .code-copy:hover {
-  border-color: var(--accent);
+  border-color: var(--border-strong);
   color: var(--accent);
 }
 
 .code-copy.is-done {
-  border-color: #1a7f37;
   color: #1a7f37;
 }
 
 html[data-theme="dark"] .code-copy.is-done {
-  border-color: #6fdc8c;
   color: #6fdc8c;
 }
 
@@ -472,6 +470,7 @@ html[data-theme="dark"] .code-copy.is-done {
 #page-body .code-figure pre.code-block,
 .editor-preview pre.code-block {
   margin: 0;
+  padding: 12px 15px;
   border: 0;
   border-radius: 0;
   background: none;
