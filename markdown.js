@@ -225,10 +225,14 @@ const EMBED_HOSTS = [
  * @returns {string} 合法就返回规范化地址，否则空串
  */
 function safeEmbedUrl(raw) {
+    // B站给的嵌入代码是协议相对地址（//player.bilibili.com/...），补成 https
+    let text = String(raw || '').trim();
+    if (text.startsWith('//')) text = 'https:' + text;
+
     let url;
 
     try {
-        url = new URL(String(raw || ''));
+        url = new URL(text);
     } catch (err) {
         return '';
     }

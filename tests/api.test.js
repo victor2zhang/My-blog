@@ -1450,6 +1450,13 @@ test('嵌入视频：白名单域名渲染成 iframe', async () => {
     assert.ok(html.includes('allowfullscreen'));
 });
 
+test('嵌入视频：接受 B站 的协议相对地址', async () => {
+    const html = renderMarkdown('@embed //player.bilibili.com/player.html?bvid=BV1xx&page=1 演示');
+
+    assert.ok(html.includes('<iframe'), '协议相对地址应该被补成 https 并渲染');
+    assert.ok(html.includes('src="https://player.bilibili.com/player.html'));
+});
+
 test('嵌入视频：非白名单和伪协议被拒绝', async () => {
     for (const bad of ['https://evil.example.com/x', 'javascript:alert(1)', 'https://player.bilibili.com.evil.com/x']) {
         const html = renderMarkdown('@embed ' + bad);

@@ -21,8 +21,12 @@
     }
 
     function normalize(raw) {
+        let text = extractSrc(raw);
+        // B站的嵌入代码是协议相对的：//player.bilibili.com/...
+        if (text.startsWith('//')) text = 'https:' + text;
+
         try {
-            const url = new URL(extractSrc(raw));
+            const url = new URL(text);
             if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
             return HOSTS.includes(url.hostname.toLowerCase()) ? url.toString() : '';
         } catch (err) {
