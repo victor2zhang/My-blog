@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
-        savePostDraft, publishPost, deletePost,
+        savePostDraft, publishPost, deletePost, setPostPinned,
         findUserByUserName, getUserById,
         listCategories, getCategoryById, createCategory, renameCategory, deleteCategory,
         listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
@@ -337,6 +337,26 @@ Sitemap: ${siteUrl}/sitemap.xml
     
     
 
+    // 置顶 / 取消置顶
+    const pinMatch = pathname.match(/^\/api\/posts\/(\d+)\/pin$/);
+    if (pinMatch && req.method === 'POST') {
+        if (!user) return json(res, 401, { error: '请先登录' });
+
+        const id = Number(pinMatch[1]);
+        if (!getPostById(id)) return json(res, 404, { error: '文章不存在' });
+
+        let raw = '';
+        req.on('data', (chunk) => { raw = raw + chunk; });
+
+        req.on('end', () => {
+            const form = new URLSearchParams(raw);
+            const pinned = form.get('pinned') === '1';
+            setPostPinned(id, pinned);
+            json(res, 200, { ok: true, pinned });
+        });
+        return;
+    }
+
     //删除以及编辑
     const m = pathname.match(/^\/api\/posts\/(\d+)$/);
     if(m && (req.method==='POST' || req.method==='DELETE')){
@@ -565,6 +585,11 @@ Sitemap: ${siteUrl}/sitemap.xml
     }
 
 
+    // 可选项（主题、布局），给设置页用
+    if (req.method === 'GET' && pathname === '/api/options') {
+        return json(res, 200, { themes: THEMES, layouts: LAYOUTS });
+    }
+
     // ---------------- 站点设置 ----------------
 
     if (req.method === 'GET' && pathname === '/api/settings') {
@@ -584,6 +609,17 @@ Sitemap: ${siteUrl}/sitemap.xml
             for (const key of ['site_title', 'site_description']) {
                 const value = form.get(key);
                 if (value !== null) setSetting(key, value.trim());
+            }
+
+            // 主题和布局要校验：不在名单里就退回默认
+            const theme = form.get('site_theme');
+            if (theme !== null) {
+                setSetting('site_theme', THEMES.includes(theme) ? theme : '');
+            }
+
+            const layout = form.get('site_layout');
+            if (layout !== null) {
+                setSetting('site_layout', LAYOUTS.includes(layout) ? layout : 'minimal');
             }
 
             json(res, 200, getAllSettings());

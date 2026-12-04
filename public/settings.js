@@ -5,19 +5,40 @@
 
     const titleInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="site_title"]'));
     const descriptionInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="site_description"]'));
+    const themeSelect = /** @type {HTMLSelectElement} */ (document.getElementById('theme-select'));
+    const layoutSelect = /** @type {HTMLSelectElement} */ (document.getElementById('layout-select'));
 
     function showError(message) {
         errorBox.textContent = message;
         errorBox.hidden = false;
     }
 
+    // 主题列表由服务端扫描 public/themes/ 得到，新增主题文件后重启即可看到
+    async function loadOptions() {
+        const res = await fetch('/api/options');
+        if (!res.ok) return;
+
+        const data = await res.json();
+
+        for (const name of data.themes || []) {
+            const option = document.createElement('option');
+            option.value = name;
+            option.textContent = name;
+            themeSelect.appendChild(option);
+        }
+    }
+
     async function load() {
+        await loadOptions();
+
         const res = await fetch('/api/settings');
         if (!res.ok) throw new Error('加载失败');
 
         const settings = await res.json();
         titleInput.value = settings.site_title || '';
         descriptionInput.value = settings.site_description || '';
+        themeSelect.value = settings.site_theme || '';
+        layoutSelect.value = settings.site_layout || 'minimal';
         document.title = '站点设置 · ' + (settings.site_title || '我的博客');
     }
 
@@ -31,6 +52,8 @@
             body: new URLSearchParams({
                 site_title: titleInput.value.trim(),
                 site_description: descriptionInput.value.trim(),
+                site_theme: themeSelect.value,
+                site_layout: layoutSelect.value,
             }),
         });
 

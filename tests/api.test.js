@@ -1001,6 +1001,85 @@ test('登录后文章详情页底部有编辑按钮，游客没有', async () =>
     assert.ok(!anonymous.includes('article-actions'), '游客不该看到操作区');
 });
 
+/* ---------------------------- 主题 / 布局 / 置顶 ---------------------------- */
+
+test('/api/options 返回可选主题与布局', async () => {
+    const data = await (await fetch(base + '/api/options')).json();
+
+    assert.ok(Array.isArray(data.themes));
+    assert.ok(data.themes.includes('editorial'), '应该能发现 editorial 主题');
+    assert.ok(data.layouts.includes('magazine'));
+});
+
+test('保存主题和布局后首页会应用', async () => {
+    const res = await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ site_theme: 'editorial', site_layout: 'magazine' }).toString(),
+    });
+    assert.strictEqual(res.status, 200);
+
+    const html = await (await fetch(base + '/')).text();
+    assert.ok(html.includes('/themes/editorial.css'), '应加载 editorial');
+    assert.ok(html.includes('data-layout="magazine"'));
+});
+
+test('非法的主题名被忽略', async () => {
+    const res = await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ site_theme: '../../etc/passwd' }).toString(),
+    });
+    assert.strictEqual(res.status, 200);
+
+    const html = await (await fetch(base + '/')).text();
+    assert.ok(!html.includes('/themes/../../etc/passwd'));
+});
+
+test('置顶后排在首页最前', async () => {
+    const list = await (await fetch(base + '/api/posts')).json();
+    const target = list[list.length - 1];
+
+    const res = await fetch(base + '/api/posts/' + target.id + '/pin', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'pinned=1',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const after = await (await fetch(base + '/api/posts')).json();
+    assert.strictEqual(after[0].id, target.id, '置顶文章应排第一');
+    assert.strictEqual(after[0].pinned, true);
+
+    const home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes('badge pinned'), '首页应显示置顶标记');
+});
+
+test('取消置顶', async () => {
+    const list = await (await fetch(base + '/api/posts')).json();
+    const target = list[0];
+
+    const res = await fetch(base + '/api/posts/' + target.id + '/pin', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'pinned=0',
+    });
+    assert.strictEqual(res.status, 200);
+
+    const after = await (await fetch(base + '/api/posts')).json();
+    assert.strictEqual(after[0].pinned, false);
+});
+
+test('未登录不能置顶', async () => {
+    const list = await (await fetch(base + '/api/posts')).json();
+
+    const res = await fetch(base + '/api/posts/' + list[0].id + '/pin', {
+        method: 'POST',
+        body: 'pinned=1',
+    });
+    assert.strictEqual(res.status, 401);
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

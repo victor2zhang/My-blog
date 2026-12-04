@@ -114,6 +114,11 @@ if (ensureColumn('posts', 'draft_tags', 'TEXT')) {
     console.log('迁移：posts 新增 draft_tags 列');
 }
 
+// 置顶：1 = 置顶，0 = 普通
+if (ensureColumn('posts', 'pinned', 'INTEGER NOT NULL DEFAULT 0')) {
+    console.log('迁移：posts 新增 pinned 列');
+}
+
 if (ensureColumn('pages', 'draft_title', 'TEXT')) {
     console.log('迁移：pages 新增 draft_title 列');
 }
@@ -146,10 +151,10 @@ if(n===0){
 function listPosts(status = 'published') {
     const rows = db.prepare(`
         SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at,
-               p.draft_title, c.name AS category
+               p.pinned, p.draft_title, c.name AS category
         FROM posts p
         LEFT JOIN categories c ON c.id = p.category_id
-        ORDER BY p.id
+        ORDER BY p.pinned DESC, p.id
     `).all();
 
     return rows
@@ -162,9 +167,15 @@ function listPosts(status = 'published') {
             category: row.category,
             status: row.status,
             published_at: row.published_at,
+            pinned: Number(row.pinned) === 1,
             has_draft: row.draft_title !== null,
             draft_title: row.draft_title,
         }));
+}
+
+/** 置顶 / 取消置顶 */
+function setPostPinned(id, pinned) {
+    db.prepare('UPDATE posts SET pinned = ? WHERE id = ?').run(pinned ? 1 : 0, id);
 }
 
 function createPost(title,body,categoryId,status='published'){
@@ -559,7 +570,7 @@ function getUserById(id){
 
 module.exports = {
     listPosts, createPost, getPostById, getPostRow, getPostPreview,
-    savePostDraft, publishPost, deletePost,
+    savePostDraft, publishPost, deletePost, setPostPinned,
     listCategories, getCategoryById, createCategory, renameCategory, deleteCategory,
     listTags, findOrCreateTag, renameTag, deleteTag, getTagsByPost, setPostTags,
     listPages, getPageRow, getPageRowById, getPublishedPage, getPagePreview,

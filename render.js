@@ -97,6 +97,9 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
         const pending = post.has_draft
             ? '<span class="badge pending">有改动</span>'
             : '';
+        const pinned = post.pinned
+            ? '<span class="badge pinned">置顶</span>'
+            : '';
 
         const thumbnail = extractThumbnail(post.body);
         const excerpt = makeExcerpt(post.body);
@@ -114,7 +117,7 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
                 ${thumbHtml}
                 <div class="post-body-wrap">
                     <a class="post-link" href="/p/${post.id}">${escapeHtml(post.title)}</a>
-                    <p class="post-meta">${date ? `<time>${date}</time>` : ''}${category}${pending}</p>
+                    <p class="post-meta">${pinned}${date ? `<time>${date}</time>` : ''}${category}${pending}</p>
                     ${excerptHtml}
                 </div>
             </li>`;

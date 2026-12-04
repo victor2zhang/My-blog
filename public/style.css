@@ -687,6 +687,11 @@ a:hover {
   color: #4a45c9;
 }
 
+.badge.pinned {
+  background: #fde8e4;
+  color: #b23a26;
+}
+
 html[data-theme="dark"] .badge.published {
   background: #14301c;
   color: #6fdc8c;
@@ -700,6 +705,11 @@ html[data-theme="dark"] .badge.draft {
 html[data-theme="dark"] .badge.pending {
   background: #1e2137;
   color: #a9a6ff;
+}
+
+html[data-theme="dark"] .badge.pinned {
+  background: #33191a;
+  color: #ff9b8a;
 }
 
 .draft-badge {
@@ -908,6 +918,21 @@ button[type="submit"]:active {
 }
 
 .link-danger:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link-plain {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.link-plain:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

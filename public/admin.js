@@ -16,18 +16,22 @@
 
     function renderRow(post) {
         const badge = statusBadge(post);
+        const pinned = post.pinned ? '<span class="badge pinned">置顶</span>' : '';
         const category = post.category ? escapeHtml(post.category) : '—';
         const previewLink = post.has_draft
             ? `<a href="/p/${post.id}?preview=1" target="_blank">预览草稿</a>`
             : '';
 
+        const pinLabel = post.pinned ? '取消置顶' : '置顶';
+
         return `
             <tr>
-                <td>${badge}</td>
+                <td>${badge}${pinned}</td>
                 <td><a href="/p/${post.id}">${escapeHtml(post.title)}</a></td>
                 <td>${category}</td>
                 <td class="actions">
                     <a href="/edit/${post.id}">编辑</a>
+                    <button type="button" class="link-plain pin" data-id="${post.id}" data-pinned="${post.pinned ? 1 : 0}">${pinLabel}</button>
                     ${previewLink}
                     <button type="button" class="link-danger delete" data-id="${post.id}">删除</button>
                 </td>
@@ -47,6 +51,27 @@
         }
 
         tbody.innerHTML = posts.map(renderRow).join('');
+
+        // 每行的置顶开关
+        tbody.querySelectorAll('.pin').forEach((element) => {
+            const btn = /** @type {HTMLButtonElement} */ (element);
+
+            btn.addEventListener('click', async () => {
+                const next = btn.dataset.pinned === '1' ? 0 : 1;
+
+                const res = await fetch('/api/posts/' + btn.dataset.id + '/pin', {
+                    method: 'POST',
+                    body: new URLSearchParams({ pinned: String(next) }),
+                });
+
+                if (res.ok) {
+                    load();
+                } else {
+                    errorBox.textContent = '操作失败';
+                    errorBox.hidden = false;
+                }
+            });
+        });
 
         // 每行的删除按钮
         tbody.querySelectorAll('.delete').forEach((element) => {
