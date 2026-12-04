@@ -255,27 +255,31 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
 
     const date = formatDate(post.published_at);
 
-    // 「分类：xxx　标签：a, b」——一行交代清楚这篇文章归在哪
-    const taxParts = [];
+    // 「分类」「标签」各占一行；用胶囊和箭头暗示它们能点
+    const taxRows = [];
 
     if (post.category) {
-        taxParts.push(
-            `<span class="tax"><span class="tax-label">分类</span><a href="/category/${escapeHtml(post.category_slug || '')}">${escapeHtml(post.category)}</a></span>`
-        );
+        taxRows.push(`<div class="tax-row">
+        <span class="tax-label">分类</span>
+        <a class="tax-chip" href="/category/${escapeHtml(post.category_slug || '')}">${escapeHtml(post.category)}</a>
+    </div>`);
     }
 
     if (tags.length) {
-        const tagLinks = tags
+        const chips = tags
             .map((tag) => (tag.slug
-                ? `<a href="/tag/${escapeHtml(tag.slug)}">${escapeHtml(tag.name)}</a>`
-                : escapeHtml(tag.name)))
-            .join(', ');
+                ? `<a class="tax-chip" href="/tag/${escapeHtml(tag.slug)}">${escapeHtml(tag.name)}</a>`
+                : `<span class="tax-chip tax-chip-plain">${escapeHtml(tag.name)}</span>`))
+            .join('');
 
-        taxParts.push(`<span class="tax"><span class="tax-label">标签</span>${tagLinks}</span>`);
+        taxRows.push(`<div class="tax-row">
+        <span class="tax-label">标签</span>
+        ${chips}
+    </div>`);
     }
 
-    const taxonomy = taxParts.length
-        ? `<p class="post-taxonomy">${taxParts.join('')}</p>`
+    const taxonomy = taxRows.length
+        ? `<div class="post-taxonomy">${taxRows.join('')}</div>`
         : '';
 
     const summary = post.summary || toPlainText(post.body, 120);

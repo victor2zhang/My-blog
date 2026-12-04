@@ -736,41 +736,68 @@ html[data-theme="dark"] .code-copy.is-done {
   font-size: 0.85rem;
 }
 
-/* 文章页头部：「分类：xxx　标签：a, b」 */
+/* 文章页头部：「分类」「标签」各一行，胶囊 + 箭头暗示可点 */
 .post-taxonomy {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 22px;
-  margin: 20px 0 34px;
-  padding-bottom: 18px;
+  flex-direction: column;
+  gap: 10px;
+  margin: 20px 0 36px;
+  padding-bottom: 20px;
   border-bottom: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 0.88rem;
 }
 
-.post-taxonomy .tax {
+.tax-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tax-label {
+  width: 34px;
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.tax-chip {
   display: inline-flex;
-  align-items: baseline;
-  gap: 7px;
-}
-
-.post-taxonomy .tax-label {
-  color: var(--muted);
-  font-size: 0.74rem;
-  letter-spacing: 0.1em;
-}
-
-.post-taxonomy a {
-  border-bottom: 1px solid var(--border-strong);
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--text-soft);
+  font-size: 0.82rem;
   text-decoration: none;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
-.post-taxonomy a:hover {
-  border-bottom-color: var(--accent);
+/* 小箭头 = "这里可以点"，不靠蓝色下划线 */
+.tax-chip::after {
+  content: "↗";
+  color: var(--muted);
+  font-size: 0.68rem;
+  opacity: 0.55;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+.tax-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
   color: var(--accent);
+}
+
+.tax-chip:hover::after {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.tax-chip-plain::after {
+  content: none;
 }
 
 .post-image {
