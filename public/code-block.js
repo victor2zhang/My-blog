@@ -111,6 +111,8 @@
                 const data = await res.json();
                 preview.innerHTML = data.html;
                 preview.hidden = false;
+
+                /** @type {any} */ (window).enhanceCodeBlocks?.(preview);
             } catch (err) {
                 // 预览失败不影响插入
             }

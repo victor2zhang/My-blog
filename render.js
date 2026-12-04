@@ -66,6 +66,7 @@ ${meta}    <link rel="stylesheet" href="/style.css">${themeLink}
 </head>
 <body>
 ${body}
+<script src="/code-block-ui.js"></script>
 </body>
 </html>
 `;

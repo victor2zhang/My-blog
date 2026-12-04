@@ -146,6 +146,16 @@ function highlightCode(code, lang) {
     return out;
 }
 
+const LANG_LABELS = {
+    js: 'JavaScript',
+    ts: 'TypeScript',
+    python: 'Python',
+    bash: 'Shell',
+    sql: 'SQL',
+    json: 'JSON',
+    css: 'CSS',
+};
+
 /** 没写语言时猜一个（猜错只是颜色不对，不影响内容） */
 function detectLanguage(code) {
     const text = String(code || '');
@@ -219,8 +229,17 @@ function renderMarkdown(source) {
             const code = body.join('\n');
             // 没写语言就猜一个，猜不出就不高亮
             const lang = declared || detectLanguage(code);
+            const key = LANG_ALIASES[lang] || lang;
+            const label = LANG_LABELS[key] || (lang ? lang : '代码');
             const classAttr = lang ? ` class="lang-${escapeHtml(lang)}"` : '';
-            out.push(`<pre class="code-block"><code${classAttr}>${highlightCode(code, lang)}</code></pre>`);
+
+            // 外面的 figure 提供"语言标签 + 复制按钮"的标题栏
+            out.push(
+                '<figure class="code-figure">\n' +
+                `<figcaption class="code-head"><span class="code-lang">${escapeHtml(label)}</span></figcaption>\n` +
+                `<pre class="code-block"><code${classAttr}>${highlightCode(code, lang)}</code></pre>\n` +
+                '</figure>'
+            );
             continue;
         }
 

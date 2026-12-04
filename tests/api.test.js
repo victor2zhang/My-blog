@@ -1175,6 +1175,20 @@ test('静态文件带缓存协商头，改过才重发', async () => {
     assert.strictEqual(again.status, 304);
 });
 
+test('代码块带语言标签和复制按钮的外框', async () => {
+    const html = renderMarkdown('```js\nconst a = 1;\n```');
+
+    assert.ok(html.includes('class="code-figure"'), '应该包一层 figure');
+    assert.ok(html.includes('class="code-head"'), '应该有标题栏');
+    assert.ok(html.includes('JavaScript'), '语言名应该翻译成可读标签');
+    assert.ok(html.includes('class="tok-keyword"'));
+});
+
+test('没写语言的代码块显示"代码"', async () => {
+    const html = renderMarkdown('```\n随便一段话\n```');
+    assert.ok(html.includes('<span class="code-lang">代码</span>'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

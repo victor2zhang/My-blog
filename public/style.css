@@ -412,6 +412,71 @@ html[data-layout="card"] .post-body-wrap {
   font-size: 0.88rem;
 }
 
+/* ---------------------- 代码块外框：语言标签 + 复制按钮 ---------------------- */
+
+.code-figure {
+  margin: 24px 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface));
+  color: var(--muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+}
+
+.code-lang {
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.code-copy {
+  padding: 3px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.code-copy:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.code-copy.is-done {
+  border-color: #1a7f37;
+  color: #1a7f37;
+}
+
+html[data-theme="dark"] .code-copy.is-done {
+  border-color: #6fdc8c;
+  color: #6fdc8c;
+}
+
+/* 边框和间距交给外面的 figure，里面的 pre 不再重复画 */
+#post-body .code-figure pre.code-block,
+#page-body .code-figure pre.code-block,
+.editor-preview pre.code-block {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
 #post-body hr,
 #page-body hr,
 .editor-preview hr {

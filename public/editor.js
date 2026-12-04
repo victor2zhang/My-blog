@@ -154,6 +154,9 @@
         previewBox.innerHTML = data.html || '<p class="modal-hint">（还没有内容）</p>';
         previewBox.hidden = false;
         textarea.hidden = true;
+
+        // 预览区是刚插进来的 HTML，得重新给代码块绑定复制按钮
+        /** @type {any} */ (window).enhanceCodeBlocks?.(previewBox);
     }
 
     /* ------------------------------- 工具栏 ------------------------------- */
