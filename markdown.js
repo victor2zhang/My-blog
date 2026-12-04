@@ -203,8 +203,8 @@ const RE_UL = /^[-*+]\s+/;
 const RE_OL = /^\d+\.\s+/;
 const RE_FENCE = /^```/;
 
-/** 内嵌视频：@embed 地址 [说明] */
-const RE_EMBED = /^@embed\s+(\S+)(?:\s+(.*))?$/;
+/** 内嵌视频：@embed 后面可以跟地址，也可以直接跟整段 iframe 代码 */
+const RE_EMBED = /^@embed\s+(.+)$/;
 
 /**
  * 允许被 iframe 嵌入的域名白名单
@@ -225,8 +225,12 @@ const EMBED_HOSTS = [
  * @returns {string} 合法就返回规范化地址，否则空串
  */
 function safeEmbedUrl(raw) {
-    // B站给的嵌入代码是协议相对地址（//player.bilibili.com/...），补成 https
+    // 兼容整段 iframe：把 src 抠出来
     let text = String(raw || '').trim();
+    const iframeSrc = /<iframe[^>]*\ssrc=["']([^"']+)["']/i.exec(text);
+    if (iframeSrc) text = iframeSrc[1].trim();
+
+    // B站给的嵌入代码是协议相对地址（//player.bilibili.com/...），补成 https
     if (text.startsWith('//')) text = 'https:' + text;
 
     let url;
@@ -244,6 +248,27 @@ function safeEmbedUrl(raw) {
 }
 
 /**
+ * 解析 @embed 后面那一串：可能是一整段 iframe，也可能是 "地址 说明"
+ * @param {string} arg
+ * @returns {{src: string, caption: string}}
+ */
+function parseEmbedArg(arg) {
+    const text = String(arg || '').trim();
+
+    // 整段 iframe 代码
+    if (text.toLowerCase().startsWith('<iframe')) {
+        return { src: safeEmbedUrl(text), caption: '' };
+    }
+
+    // 地址 + 可选说明
+    const space = text.search(/\s/);
+    const first = space === -1 ? text : text.slice(0, space);
+    const rest = space === -1 ? '' : text.slice(space + 1).trim();
+
+    return { src: safeEmbedUrl(first), caption: rest };
+}
+
+/**
  * @param {string} source
  * @returns {string} HTML
  */
@@ -255,16 +280,15 @@ function renderMarkdown(source) {
     while (i < lines.length) {
         const line = lines[i];
 
-        // 内嵌视频：@embed 地址 [说明]
+        // 内嵌视频：@embed 地址 [说明]，或者 @embed 整段 iframe 代码
         const embedMatch = RE_EMBED.exec(line.trim());
         if (embedMatch) {
-            const src = safeEmbedUrl(embedMatch[1]);
-            const caption = (embedMatch[2] || '').trim();
+            const { src, caption } = parseEmbedArg(embedMatch[1]);
             i += 1;
 
             if (!src) {
                 // 地址不在白名单：明确告诉作者，而不是悄悄吞掉
-                out.push(`<p class="embed-error">不支持的嵌入地址：${escapeHtml(embedMatch[1])}<br><small>只允许 ${EMBED_HOSTS.join('、')}</small></p>`);
+                out.push(`<p class="embed-error">不支持的嵌入地址：${escapeHtml(embedMatch[1].slice(0, 120))}<br><small>只允许 ${EMBED_HOSTS.join('、')}</small></p>`);
                 continue;
             }
 

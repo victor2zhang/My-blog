@@ -1457,6 +1457,15 @@ test('嵌入视频：接受 B站 的协议相对地址', async () => {
     assert.ok(html.includes('src="https://player.bilibili.com/player.html'));
 });
 
+test('嵌入视频：也可以直接粘整段 iframe 代码', async () => {
+    const snippet = '<iframe src="//player.bilibili.com/player.html?isOutside=true&aid=117443833896700&bvid=BV1QuJ16aEhy&cid=42760343111&p=1" scrolling="no" frameborder="no" allowfullscreen="true"></iframe>';
+    const html = renderMarkdown('@embed ' + snippet);
+
+    assert.ok(html.includes('<iframe'), '应该从整段代码里抠出地址并渲染');
+    assert.ok(html.includes('src="https://player.bilibili.com/player.html?isOutside=true'));
+    assert.ok(html.includes('bvid=BV1QuJ16aEhy'));
+});
+
 test('嵌入视频：非白名单和伪协议被拒绝', async () => {
     for (const bad of ['https://evil.example.com/x', 'javascript:alert(1)', 'https://player.bilibili.com.evil.com/x']) {
         const html = renderMarkdown('@embed ' + bad);
