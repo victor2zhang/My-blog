@@ -40,6 +40,18 @@
                 <input type="hidden" name="tags">
             </div>
             <div class="field">
+                <label class="field-label">封面图</label>
+                <div class="cover-field">
+                    <div class="cover-preview" id="cover-preview" hidden>
+                        <img id="cover-image" alt="">
+                        <button type="button" id="cover-clear" class="link-danger">移除</button>
+                    </div>
+                    <button type="button" id="cover-pick" class="link-button">选择封面…</button>
+                    <p class="field-hint">不选就自动用正文里第一张图</p>
+                </div>
+                <input type="hidden" name="cover" id="cover-input">
+            </div>
+            <div class="field">
                 <label class="field-label" for="body-input">正文（支持 Markdown）</label>
                 <div class="editor-toolbar">
                     <button type="button" data-md="bold" title="粗体"><b>B</b></button>
@@ -56,6 +68,11 @@
                 <textarea name="body" id="body-input" rows="16" placeholder="用 Markdown 写正文，例如：&#10;&#10;## 小标题&#10;&#10;这是 **粗体** 和 [超链接](https://example.com)。&#10;" required></textarea>
                 <div id="editor-preview" class="editor-preview" hidden></div>
             </div>
+            <p>
+                <label>摘要<br>
+                    <textarea name="summary" id="summary-input" rows="3" placeholder="留空则自动截取正文前 90 字"></textarea>
+                </label>
+            </p>
             <div class="form-actions">
                 <button type="submit" name="action" value="draft" class="button-secondary">保存草稿</button>
                 <button type="submit" name="action" value="publish">保存并发布</button>
@@ -65,6 +82,7 @@
 
     <script src="/tag-input.js"></script>
     <script src="/editor-draft.js"></script>
+    <script src="/media-picker.js"></script>
     <script src="/editor.js"></script>
     <script src="/new.js"></script>
 </body>

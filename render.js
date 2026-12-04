@@ -101,8 +101,9 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
             ? '<span class="badge pinned">置顶</span>'
             : '';
 
-        const thumbnail = extractThumbnail(post.body);
-        const excerpt = makeExcerpt(post.body);
+        // 封面优先用手动指定的，没指定就取正文第一张图
+        const thumbnail = post.cover || extractThumbnail(post.body);
+        const excerpt = post.summary || makeExcerpt(post.body);
 
         // 缩略图、摘要都输出，具体显不显示交给 CSS 的 data-layout 决定
         const thumbHtml = thumbnail
@@ -172,7 +173,7 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
         ? `<p id="post-tags">${tags.map((t) => '#' + escapeHtml(t)).join('  ')}</p>`
         : '';
 
-    const summary = toPlainText(post.body, 120);
+    const summary = post.summary || toPlainText(post.body, 120);
 
     const body = `<div class="wrap">
 <main class="article">

@@ -4,12 +4,44 @@
     const categorySelect = /** @type {HTMLSelectElement} */ (document.getElementById('category-select'));
     const titleInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="title"]'));
     const bodyInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('body-input'));
+    const summaryInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('summary-input'));
+
+    const coverInput = /** @type {HTMLInputElement} */ (document.getElementById('cover-input'));
+    const coverPreview = /** @type {HTMLElement} */ (document.getElementById('cover-preview'));
+    const coverImage = /** @type {HTMLImageElement} */ (document.getElementById('cover-image'));
+    const coverPick = document.getElementById('cover-pick');
+    const coverClear = document.getElementById('cover-clear');
 
     // 标签输入控件（tag-input.js 提供的全局函数）
     const createTagInput = /** @type {any} */ (window).createTagInput;
     const tagInput = createTagInput(document.getElementById('tag-field'), [], []);
 
-    // 本地草稿：跳去管理标签/分类再回来，内容不会丢
+    /* ------------------------------ 封面 ------------------------------ */
+
+    function renderCover(url) {
+        coverInput.value = url || '';
+
+        if (url) {
+            coverImage.src = url;
+            coverPreview.hidden = false;
+            coverPick.textContent = '更换封面…';
+        } else {
+            coverImage.removeAttribute('src');
+            coverPreview.hidden = true;
+            coverPick.textContent = '选择封面…';
+        }
+    }
+
+    coverPick.addEventListener('click', () => {
+        /** @type {any} */ (window).openMediaPicker((item) => {
+            renderCover('/uploads/' + item.filename);
+        });
+    });
+
+    coverClear.addEventListener('click', () => renderCover(''));
+
+    /* ---------------------------- 本地草稿 ---------------------------- */
+
     const createEditorDraft = /** @type {any} */ (window).createEditorDraft;
     const draft = createEditorDraft(
         'new',
@@ -18,21 +50,27 @@
             body: bodyInput.value,
             category: categorySelect.value,
             tags: tagInput.getTags(),
+            cover: coverInput.value,
+            summary: summaryInput.value,
         }),
         (data) => {
             titleInput.value = data.title || '';
             bodyInput.value = data.body || '';
+            summaryInput.value = data.summary || '';
+            renderCover(data.cover || '');
             if (data.category) categorySelect.value = String(data.category);
             tagInput.setTags(data.tags || []);
         },
         form
     );
 
+    /* ---------------------------- 分类与标签候选 ---------------------------- */
+
     async function loadTagCandidates() {
         try {
             const res = await fetch('/api/tags');
             const tags = await res.json();
-            tagInput.setCandidates(tags.map((tag) => tag.name));   // 已有标签作为候选
+            tagInput.setCandidates(tags.map((tag) => tag.name));
         } catch (err) {
             // 候选加载失败不影响手动输入
         }
@@ -40,10 +78,8 @@
 
     loadTagCandidates();
 
-    // 记住当前选中项：点"编辑分类"跳走后能还原
     let lastCategoryId = '';
 
-    // 用 DOM 接口插入选项，textContent 自动转义，不用手写 escapeHtml
     async function loadCategories() {
         const res = await fetch('/api/categories');
         const categories = await res.json();
@@ -55,7 +91,6 @@
             categorySelect.appendChild(option);
         }
 
-        // 下拉最后一项：直接去管理分类
         const manage = document.createElement('option');
         manage.value = '__manage__';
         manage.textContent = '＋ 编辑分类…';
@@ -76,13 +111,14 @@
 
     loadCategories()
         .catch(() => {
-            // 分类加载失败不影响发文章，文章会存成"未分类"
+            // 分类加载失败不影响发文章
         })
         .then(() => {
-            // 分类选项就绪后再恢复草稿，否则选中值会被清掉
             draft.restoreIfAny();
-            draft.watch([titleInput, bodyInput, categorySelect, form]);
+            draft.watch([titleInput, bodyInput, summaryInput, categorySelect, form]);
         });
+
+    /* ------------------------------ 提交 ------------------------------ */
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -93,7 +129,6 @@
             body.append(key, String(value));
         }
 
-        // 点的是"保存草稿"还是"保存并发布"
         const submitter = /** @type {HTMLButtonElement|undefined} */ (event.submitter);
         body.append('action', submitter && submitter.value === 'draft' ? 'draft' : 'publish');
 
@@ -107,10 +142,7 @@
                 return;
             }
 
-            // 已经存进数据库了，本地草稿可以清掉
             draft.clear();
-
-            // 发布成功，跳到新文章的详情页
             location.href = '/p/' + result.id;
         } catch (err) {
             errorBox.textContent = '网络错误：' + err.message;

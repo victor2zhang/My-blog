@@ -119,6 +119,20 @@ if (ensureColumn('posts', 'pinned', 'INTEGER NOT NULL DEFAULT 0')) {
     console.log('迁移：posts 新增 pinned 列');
 }
 
+// 封面图（空 = 用正文第一张图）和自定义摘要（空 = 截取正文）
+if (ensureColumn('posts', 'cover', 'TEXT')) {
+    console.log('迁移：posts 新增 cover 列');
+}
+if (ensureColumn('posts', 'summary', 'TEXT')) {
+    console.log('迁移：posts 新增 summary 列');
+}
+if (ensureColumn('posts', 'draft_cover', 'TEXT')) {
+    console.log('迁移：posts 新增 draft_cover 列');
+}
+if (ensureColumn('posts', 'draft_summary', 'TEXT')) {
+    console.log('迁移：posts 新增 draft_summary 列');
+}
+
 if (ensureColumn('pages', 'draft_title', 'TEXT')) {
     console.log('迁移：pages 新增 draft_title 列');
 }
@@ -151,7 +165,7 @@ if(n===0){
 function listPosts(status = 'published') {
     const rows = db.prepare(`
         SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at,
-               p.pinned, p.draft_title, c.name AS category
+               p.pinned, p.cover, p.summary, p.draft_title, c.name AS category
         FROM posts p
         LEFT JOIN categories c ON c.id = p.category_id
         ORDER BY p.pinned DESC, p.id
@@ -168,6 +182,8 @@ function listPosts(status = 'published') {
             status: row.status,
             published_at: row.published_at,
             pinned: Number(row.pinned) === 1,
+            cover: row.cover || '',
+            summary: row.summary || '',
             has_draft: row.draft_title !== null,
             draft_title: row.draft_title,
         }));
@@ -178,14 +194,16 @@ function setPostPinned(id, pinned) {
     db.prepare('UPDATE posts SET pinned = ? WHERE id = ?').run(pinned ? 1 : 0, id);
 }
 
-function createPost(title,body,categoryId,status='published'){
+function createPost(title, body, categoryId, status = 'published', cover = '', summary = '') {
     const info = db.prepare(`
-        INSERT INTO posts(title, body, category_id, status, published_at)
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO posts(title, body, category_id, cover, summary, status, published_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(
         title,
         body,
         categoryId ?? null,
+        cover || '',
+        summary || '',
         status,
         status === 'published' ? new Date().toISOString() : null
     );
@@ -198,19 +216,25 @@ function createPost(title,body,categoryId,status='published'){
  * - 已发布过的文章：草稿另存，线上内容不动
  * - 从没发布过的文章：直接改自己
  */
-function savePostDraft(id, title, body, categoryId, tags) {
+function savePostDraft(id, title, body, categoryId, tags, cover, summary) {
     const row = getPostRow(id);
     if (!row) return false;
 
     if (row.status === 'published') {
         db.prepare(`
             UPDATE posts
-            SET draft_title = ?, draft_body = ?, draft_category_id = ?, draft_tags = ?
+            SET draft_title = ?, draft_body = ?, draft_category_id = ?, draft_tags = ?,
+                draft_cover = ?, draft_summary = ?
             WHERE id = ?
-        `).run(title, body, categoryId ?? null, JSON.stringify(tags || []), id);
+        `).run(
+            title, body, categoryId ?? null, JSON.stringify(tags || []),
+            cover || '', summary || '', id
+        );
     } else {
-        db.prepare('UPDATE posts SET title = ?, body = ?, category_id = ? WHERE id = ?')
-            .run(title, body, categoryId ?? null, id);
+        db.prepare(`
+            UPDATE posts SET title = ?, body = ?, category_id = ?, cover = ?, summary = ?
+            WHERE id = ?
+        `).run(title, body, categoryId ?? null, cover || '', summary || '', id);
         setPostTags(id, tags || []);
     }
 
@@ -218,7 +242,7 @@ function savePostDraft(id, title, body, categoryId, tags) {
 }
 
 /** 发布：草稿内容变成正式内容 */
-function publishPost(id, title, body, categoryId, tags) {
+function publishPost(id, title, body, categoryId, tags, cover, summary) {
     const row = getPostRow(id);
     if (!row) return false;
 
@@ -226,10 +250,12 @@ function publishPost(id, title, body, categoryId, tags) {
 
     db.prepare(`
         UPDATE posts
-        SET title = ?, body = ?, category_id = ?, status = 'published', published_at = ?,
-            draft_title = NULL, draft_body = NULL, draft_category_id = NULL, draft_tags = NULL
+        SET title = ?, body = ?, category_id = ?, cover = ?, summary = ?,
+            status = 'published', published_at = ?,
+            draft_title = NULL, draft_body = NULL, draft_category_id = NULL,
+            draft_tags = NULL, draft_cover = NULL, draft_summary = NULL
         WHERE id = ?
-    `).run(title, body, categoryId ?? null, publishedAt, id);
+    `).run(title, body, categoryId ?? null, cover || '', summary || '', publishedAt, id);
 
     setPostTags(id, tags || []);
     return true;
@@ -252,7 +278,7 @@ function getPostRow(id) {
 function getPostById(id){
     const row = db.prepare(`
         SELECT p.id, p.title, p.body, p.category_id, p.status, p.published_at,
-               p.draft_title, c.name AS category
+               p.cover, p.summary, p.draft_title, c.name AS category
         FROM posts p
         LEFT JOIN categories c ON c.id = p.category_id
         WHERE p.id = ?
@@ -268,6 +294,8 @@ function getPostById(id){
         category: row.category,
         status: row.status,
         published_at: row.published_at,
+        cover: row.cover || '',
+        summary: row.summary || '',
         has_draft: row.draft_title !== null,
     };
 }
@@ -304,6 +332,8 @@ function getPostPreview(id) {
         category: category ? category.name : null,
         status: row.status,
         published_at: row.published_at,
+        cover: hasDraft ? (row.draft_cover || '') : (row.cover || ''),
+        summary: hasDraft ? (row.draft_summary || '') : (row.summary || ''),
         has_draft: hasDraft,
         preview: hasDraft,
         tags,

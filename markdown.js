@@ -171,10 +171,12 @@ function toPlainText(source, max = 0) {
         .replace(/```[\s\S]*?```/g, ' ')
         .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-        .replace(/^#{1,6}\s+/gm, '')
+        // 标题：后面是空白或中文都算（和标题渲染规则保持一致）
+        .replace(/^#{1,6}[ \t]*(?=[^\x20-\x7E]|\s|$)/gm, '')
         .replace(/^>\s?/gm, '')
         .replace(/^[-*+]\s+/gm, '')
         .replace(/^\d+\.\s+/gm, '')
+        .replace(/^[ \t]*[-*_]{3,}[ \t]*$/gm, '')
         .replace(/[*_~`]/g, '')
         .replace(/\s+/g, ' ')
         .trim();

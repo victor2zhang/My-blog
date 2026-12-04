@@ -1091,6 +1091,58 @@ test('未登录不能置顶', async () => {
     assert.strictEqual(res.status, 401);
 });
 
+test('封面与摘要：指定的优先于自动提取', async () => {
+    const created = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({
+            title: '封面摘要测试',
+            body: '正文里有一张 ![内图](/uploads/inner.png) 图',
+            cover: '/uploads/cover.png',
+            summary: '这是自定义摘要内容',
+            action: 'publish',
+        }).toString(),
+    });
+    assert.strictEqual(created.status, 201);
+
+    const home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes('/uploads/cover.png'), '列表缩略图应该用指定的封面');
+    assert.ok(!home.includes('/uploads/inner.png'), '不该再用正文里的图');
+    assert.ok(home.includes('这是自定义摘要内容'), '列表应显示自定义摘要');
+});
+
+test('不填封面时自动用正文第一张图', async () => {
+    const created = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({
+            title: '自动封面测试',
+            body: '开头一段话。\n![内图二](/uploads/inner2.png)',
+            action: 'publish',
+        }).toString(),
+    });
+    assert.strictEqual(created.status, 201);
+
+    const home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes('/uploads/inner2.png'), '没有封面时应回退到正文图');
+});
+
+test('摘要里的 Markdown 标记被去掉', async () => {
+    const created = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=摘要清洗测试&body=' + encodeURIComponent('##测试标题\n\n**加粗**的正文') + '&action=publish',
+    });
+    const { id } = await created.json();
+
+    const home = await (await fetch(base + '/')).text();
+    assert.ok(!home.includes('##测试标题'), '摘要里不该出现 ##');
+    assert.ok(home.includes('测试标题'), '应该保留标题文字');
+    assert.ok(home.includes('加粗的正文'), '应该去掉 ** 但保留文字');
+
+    await fetch(base + '/api/posts/' + id, { method: 'DELETE', headers: { cookie } });
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

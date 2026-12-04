@@ -387,11 +387,13 @@ Sitemap: ${siteUrl}/sitemap.xml
             const action = wantedAction(form);
             const categoryId = form.get('category') ? Number(form.get('category')) : null;
             const tags = parseTags(form.get('tags'));
+            const cover = (form.get('cover') || '').trim();
+            const summary = (form.get('summary') || '').trim();
 
             if (action === 'draft') {
-                savePostDraft(id, title, content, categoryId, tags);
+                savePostDraft(id, title, content, categoryId, tags, cover, summary);
             } else {
-                publishPost(id, title, content, categoryId, tags);
+                publishPost(id, title, content, categoryId, tags, cover, summary);
             }
 
             json(res,200,{ok:true, action});
@@ -431,8 +433,14 @@ Sitemap: ${siteUrl}/sitemap.xml
 
             const categoryId = form.get('category') ? Number(form.get('category')) : null;
             const action = wantedAction(form);
+            const cover = (form.get('cover') || '').trim();
+            const summary = (form.get('summary') || '').trim();
 
-            const id = createPost(title, content, categoryId, action === 'draft' ? 'draft' : 'published');
+            const id = createPost(
+                title, content, categoryId,
+                action === 'draft' ? 'draft' : 'published',
+                cover, summary
+            );
             setPostTags(id, parseTags(form.get('tags')));
             json(res, 201, { id, status: action === 'draft' ? 'draft' : 'published' });
         });
