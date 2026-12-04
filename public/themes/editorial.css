@@ -40,7 +40,7 @@
   --content-width: 760px;
 
   /* 首页头图：默认这张，后台「站点设置 → 首页头图」可以换 */
-  --hero-image: url("/assets/hero-ink.jpg");
+  --hero-image: url("/assets/hero-anime.jpg");
 }
 
 html[data-theme="dark"] {
