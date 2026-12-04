@@ -155,8 +155,36 @@
         notifyChange();
     }
 
+    /** 光标所在的那一行 */
+    function currentLine() {
+        const value = textarea.value;
+        const start = textarea.selectionStart;
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+
+        let lineEnd = value.indexOf('\n', start);
+        if (lineEnd === -1) lineEnd = value.length;
+
+        return { lineStart, lineEnd, text: value.slice(lineStart, lineEnd) };
+    }
+
     function openEmbedPicker() {
-        /** @type {any} */ (window).openEmbedDialog((line) => insertEmbed(line));
+        const line = currentLine();
+        // 光标停在已有的一行 @embed 上时，就是编辑它而不是再插一条
+        const initial = /^\s*@embed\s+/.test(line.text) ? line.text.trim() : '';
+
+        /** @type {any} */ (window).openEmbedDialog({
+            initial,
+            onInsert: (newLine) => {
+                if (initial) {
+                    textarea.focus();
+                    textarea.setRangeText(newLine, line.lineStart, line.lineEnd, 'end');
+                    notifyChange();
+                    return;
+                }
+
+                insertEmbed(newLine);
+            },
+        });
     }
 
     /* -------------------------------- 预览 -------------------------------- */

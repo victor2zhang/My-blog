@@ -1891,6 +1891,32 @@ html[data-fontsize="l"] {
   font-weight: 400;
 }
 
+/* 播放器选项：三行小开关 */
+.embed-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 4px 0 14px;
+}
+
+.embed-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.86rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.embed-options input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 /* ------------------------------- 主题切换 ------------------------------- */
 
 .theme-toggle {
