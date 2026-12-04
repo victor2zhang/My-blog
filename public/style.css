@@ -582,6 +582,82 @@ html[data-layout="card"] .post-body-wrap {
   font-size: 0.85rem;
 }
 
+/* 选择器底部：上传 + 管理入口 */
+.picker-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.picker-upload {
+  color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.picker-upload:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------- 封面裁剪 ------------------------------- */
+
+.crop-modal {
+  max-width: 760px;
+}
+
+.crop-stage {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: #111;
+  touch-action: none;
+  user-select: none;
+}
+
+.crop-image {
+  display: block;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.crop-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  outline: 9999px solid rgba(0, 0, 0, 0.55);
+  cursor: move;
+  transition: none;
+}
+
+.crop-handle {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  background: var(--accent);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.crop-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.crop-error {
+  color: var(--danger);
+}
+
 #post-tags {
   margin-top: 40px;
   padding-top: 20px;

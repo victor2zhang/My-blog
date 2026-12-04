@@ -34,7 +34,10 @@
 
     coverPick.addEventListener('click', () => {
         /** @type {any} */ (window).openMediaPicker((item) => {
-            renderCover('/uploads/' + item.filename);
+            const original = '/uploads/' + item.filename;
+            /** @type {any} */ (window).openCoverCropper(original, (finalUrl) => {
+                renderCover(finalUrl);
+            });
         });
     });
 

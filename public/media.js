@@ -4,6 +4,20 @@
     const fileInput = /** @type {HTMLInputElement} */ (document.getElementById('file-input'));
     const uploadButton = /** @type {HTMLButtonElement} */ (document.getElementById('upload-button'));
 
+    /* -------------------- 从编辑页跳过来：返回时回到编辑页 -------------------- */
+
+    (function handleReturnTo() {
+        const from = new URLSearchParams(location.search).get('from');
+
+        if (!from || !from.startsWith('/') || from.startsWith('//')) return;
+
+        const back = document.querySelector('.admin-nav a[href="/"]');
+        if (!back) return;
+
+        back.setAttribute('href', from);
+        back.textContent = '← 返回编辑';
+    })();
+
     function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, (ch) => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
