@@ -28,7 +28,7 @@ async function findInList(listPath, needle) {
     const root = listPath.replace(/\/+$/, '');
 
     for (let page = 1; page <= 30; page += 1) {
-        const target = page === 1 ? (root || '/') : `${root}/page/${page}`;
+        const target = page === 1 ? (root || '/home') : `${root}/page/${page}`;
         const html = await (await fetch(base + target)).text();
 
         if (html.includes(needle)) return html;
@@ -55,7 +55,7 @@ after(async () => {
 /* ----------------------------- 静态页面 ----------------------------- */
 
 test('首页由服务端渲染文章列表', async () => {
-    const res = await fetch(base + '/');
+    const res = await fetch(base + '/home');
     assert.strictEqual(res.status, 200);
     assert.match(res.headers.get('content-type'), /text\/html/);
 
@@ -1066,7 +1066,7 @@ test('保存主题和布局后首页会应用', async () => {
     });
     assert.strictEqual(res.status, 200);
 
-    const html = await (await fetch(base + '/')).text();
+    const html = await (await fetch(base + '/home')).text();
     assert.ok(html.includes('/themes/editorial.css'), '应加载 editorial');
     assert.ok(html.includes('data-layout="magazine"'));
 });
@@ -1079,7 +1079,7 @@ test('非法的主题名被忽略', async () => {
     });
     assert.strictEqual(res.status, 200);
 
-    const html = await (await fetch(base + '/')).text();
+    const html = await (await fetch(base + '/home')).text();
     assert.ok(!html.includes('/themes/../../etc/passwd'));
 });
 
@@ -1098,7 +1098,7 @@ test('置顶后排在首页最前', async () => {
     assert.strictEqual(after[0].id, target.id, '置顶文章应排第一');
     assert.strictEqual(after[0].pinned, true);
 
-    const home = await (await fetch(base + '/')).text();
+    const home = await (await fetch(base + '/home')).text();
     assert.ok(home.includes('badge pinned'), '首页应显示置顶标记');
 });
 
@@ -1141,7 +1141,7 @@ test('封面与摘要：指定的优先于自动提取', async () => {
     });
     assert.strictEqual(created.status, 201);
 
-    const home = await (await fetch(base + '/')).text();
+    const home = await (await fetch(base + '/home')).text();
     assert.ok(home.includes('/uploads/cover.png'), '列表缩略图应该用指定的封面');
     assert.ok(!home.includes('/uploads/inner.png'), '不该再用正文里的图');
     assert.ok(home.includes('这是自定义摘要内容'), '列表应显示自定义摘要');
@@ -1159,7 +1159,7 @@ test('不填封面时自动用正文第一张图', async () => {
     });
     assert.strictEqual(created.status, 201);
 
-    const home = await findInList('/', '/uploads/inner2.png');
+    const home = await findInList('/home', '/uploads/inner2.png');
     assert.ok(home.includes('/uploads/inner2.png'), '没有封面时应回退到正文图');
 });
 
@@ -1171,7 +1171,7 @@ test('摘要里的 Markdown 标记被去掉', async () => {
     });
     const { id } = await created.json();
 
-    const home = await findInList('/', '加粗的正文');
+    const home = await findInList('/home', '加粗的正文');
     assert.ok(!home.includes('##测试标题'), '摘要里不该出现 ##');
     assert.ok(home.includes('测试标题'), '应该保留标题文字');
     assert.ok(home.includes('加粗的正文'), '应该去掉 ** 但保留文字');
@@ -1284,8 +1284,8 @@ test('分页：两页不重复，超出页码 404', async () => {
         });
     }
 
-    const page1 = await (await fetch(base + '/')).text();
-    const page2 = await (await fetch(base + '/page/2')).text();
+    const page1 = await (await fetch(base + '/home')).text();
+    const page2 = await (await fetch(base + '/home/page/2')).text();
 
     assert.ok(page1.includes('rel="next"'), '第一页应有下一页');
     assert.ok(page2.includes('rel="prev"'), '第二页应有上一页');
@@ -1303,8 +1303,30 @@ test('分页：两页不重复，超出页码 404', async () => {
     assert.ok(ids2.length > 0, '第二页应该有文章');
     assert.ok(ids2.every((id) => !ids1.has(id)), '两页不该重复');
 
-    const beyond = await fetch(base + '/page/999');
+    const beyond = await fetch(base + '/home/page/999');
     assert.strictEqual(beyond.status, 404);
+});
+
+/* -------------------------------- 封面页 -------------------------------- */
+
+test('根路径是封面页，列表挪到 /home', async () => {
+    const landing = await (await fetch(base + '/')).text();
+
+    assert.ok(landing.includes('class="landing"'), '应该是封面页结构');
+    assert.ok(landing.includes('进入网站'), '要有进入按钮');
+    assert.ok(landing.includes('href="/home"'), '按钮指向 /home');
+    assert.ok(!landing.includes('id="post-list"'), '封面页不该有文章列表');
+
+    // 手机端不出图：CSS 里有对应规则
+    const css = await (await fetch(base + '/style.css')).text();
+    assert.ok(/@media \(max-width: 900px\)[\s\S]*?\.landing \{[\s\S]*?background-image: none/.test(css), '手机端应隐藏大图');
+});
+
+test('旧分页地址 301 到 /home/page/N', async () => {
+    const res = await fetch(base + '/page/2', { redirect: 'manual' });
+
+    assert.strictEqual(res.status, 301);
+    assert.strictEqual(res.headers.get('location'), '/home/page/2');
 });
 
 test('sitemap 收录分类页和标签页', async () => {
@@ -1355,7 +1377,7 @@ test('公开页都有页脚，备案号可配置', async () => {
         body: new URLSearchParams({ site_beian: '京 ICP 备 12345678 号' }).toString(),
     });
 
-    const home = await (await fetch(base + '/')).text();
+    const home = await (await fetch(base + '/home')).text();
     assert.ok(home.includes('class="site-footer"'), '首页应有页脚');
     assert.ok(home.includes('href="/feed.xml"'), '页脚应有 RSS 入口');
     assert.ok(home.includes('京 ICP 备 12345678 号'), '应该显示备案号');
@@ -1377,7 +1399,7 @@ test('公开页都有页脚，备案号可配置', async () => {
 /* ---------------------------- 侧栏 / 字体 / 阅读 ---------------------------- */
 
 test('首页有分类抽屉和手机折叠条', async () => {
-    const home = await (await fetch(base + '/')).text();
+    const home = await (await fetch(base + '/home')).text();
 
     assert.ok(home.includes('drawer-toggle'), '桌面抽屉按钮');
     assert.ok(home.includes('class="home-side"'), '侧栏容器');
@@ -1391,7 +1413,7 @@ test('侧栏里列出有文章的分类', async () => {
     const withPosts = categories.find((category) => Number(category.post_count) > 0);
     assert.ok(withPosts, '应该有带文章的分类');
 
-    const home = await (await fetch(base + '/')).text();
+    const home = await (await fetch(base + '/home')).text();
     assert.ok(home.includes(`href="/category/${withPosts.slug}"`), '侧栏应有分类链接');
 });
 
@@ -1409,7 +1431,7 @@ test('字体：文件可访问且只加载选中那一套', async () => {
     }
 
     // 默认是思源宋体
-    let home = await (await fetch(base + '/')).text();
+    let home = await (await fetch(base + '/home')).text();
     assert.ok(home.includes('@font-face'));
     assert.ok(home.includes('SiteSong'));
 
@@ -1436,7 +1458,7 @@ test('只有 editorial 一套主题了', async () => {
     const options = await (await fetch(base + '/api/options')).json();
     assert.deepStrictEqual(options.themes, ['editorial']);
 
-    const home = await (await fetch(base + '/')).text();
+    const home = await (await fetch(base + '/home')).text();
     assert.ok(home.includes('/themes/editorial.css'), '默认用 editorial');
 });
 
@@ -1519,7 +1541,7 @@ test('首页头图可替换，非法地址被拒', async () => {
     assert.ok(options.defaultHero, '应该给出默认头图');
 
     // 默认：首页注入默认图的 --hero-image
-    let home = await (await fetch(base + '/')).text();
+    let home = await (await fetch(base + '/home')).text();
     assert.ok(home.includes(`--hero-image: url("${options.defaultHero}")`));
 
     // 换成上传的图

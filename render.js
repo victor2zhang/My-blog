@@ -109,7 +109,6 @@ ${footer || ''}
 </html>
 `;
 }
-
 /* ------------------------------- 页脚 ------------------------------- */
 
 /**
@@ -133,7 +132,7 @@ function renderFooter({ siteTitle, categories, pages, beian }) {
   <div class="footer-inner">
     <p class="footer-brand">© ${year} ${escapeHtml(siteTitle)}</p>
     <nav class="footer-nav">
-      <a href="/">全部文章</a>
+      <a href="/home">全部文章</a>
       ${catLinks}
       ${pageLinks}
       <a href="/feed.xml">RSS</a>
@@ -220,6 +219,43 @@ function renderAdminBar(user) {
         </div>`;
 }
 
+/* ------------------------------- 落地页 ------------------------------- */
+
+/**
+ * 根路径的封面页：一张大图 + 站名 + 一个入口
+ *
+ * 按 taste skill 的规则：一屏只放这一件事，图下不写说明，只有一个主动作。
+ * 手机端不出图（用纯色底），只留文字和按钮。
+ *
+ * @param {{ siteTitle: string, siteDescription: string, hero?: string, siteUrl: string, themeFile?: string, font?: any }} options
+ */
+function renderLandingPage({ siteTitle, siteDescription, hero, siteUrl, themeFile, font }) {
+    const site = siteTitle || SITE_FALLBACK;
+
+    const body = `<main class="landing">
+    <div class="landing-inner">
+        <p class="landing-kicker">${escapeHtml(siteDescription || '个人博客')}</p>
+        <h1 class="landing-title">${escapeHtml(site)}</h1>
+        <a class="landing-enter" href="/home">
+            <span>进入网站</span>
+            <span class="landing-arrow" aria-hidden="true">→</span>
+        </a>
+    </div>
+</main>`;
+
+    return htmlShell({
+        title: site,
+        description: siteDescription || '',
+        body,
+        canonical: siteUrl + '/',
+        type: 'website',
+        layout: 'minimal',
+        themeFile,
+        font,
+        hero,
+    });
+}
+
 /* ------------------------------- 首页 ------------------------------- */
 
 /**
@@ -229,7 +265,7 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
     const site = siteTitle || SITE_FALLBACK;
     const adminBar = renderAdminBar(user);
     const items = renderPostItems(posts);
-    const pagination = renderPagination({ page, totalPages, basePath: '/' });
+    const pagination = renderPagination({ page, totalPages, basePath: '/home' });
 
     /* 侧栏内容：分类做成可展开的下拉，标签带篇数 */
     const categoryBlocks = categories
@@ -279,7 +315,7 @@ function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layo
 
     const body = `<div class="wrap home-wrap">
 ${adminBar}<header class="site-header">
-    <h1 id="site-title"><a href="/">${escapeHtml(site)}</a></h1>
+    <h1 id="site-title"><a href="/home">${escapeHtml(site)}</a></h1>
     ${siteDescription ? `<p class="site-desc">${escapeHtml(siteDescription)}</p>` : ''}
 </header>
 <div class="home-columns">
@@ -343,7 +379,7 @@ ${adminBar}<header class="list-header">
 <main>
     <ul id="post-list">${items || '<li class="empty">这个' + kicker + '下还没有文章</li>'}</ul>
     ${pagination}
-    <p class="back"><a href="/">← 返回首页</a></p>
+    <p class="back"><a href="/home">← 返回首页</a></p>
 </main>
 </div>`;
 
@@ -415,7 +451,7 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
 
     const body = `<div class="wrap">
 <main class="article">
-    <p class="back"><a href="/">← 返回首页</a></p>
+    <p class="back"><a href="/home">← 返回首页</a></p>
     ${draftBadge}
     <h1 id="post-title">${escapeHtml(post.title)}</h1>
     <p class="post-meta">${date ? `<time>${date}</time>` : ''}</p>
@@ -464,7 +500,7 @@ function renderPagePage({ siteTitle, page, isPreview, user, siteUrl, layout, the
 
     const body = `<div class="wrap">
 <main class="article">
-    <p class="back"><a href="/">← 返回首页</a></p>
+    <p class="back"><a href="/home">← 返回首页</a></p>
     ${badge}
     <h1 id="page-title">${escapeHtml(page.title)}</h1>
     <div id="page-body">${renderBody(page.body)}</div>
@@ -492,7 +528,7 @@ function renderNotFound(siteTitle) {
 
     const body = `<div class="wrap">
 <main class="article">
-    <p class="back"><a href="/">← 返回首页</a></p>
+    <p class="back"><a href="/home">← 返回首页</a></p>
     <h1>404</h1>
     <p>这个页面不存在，或者已经被删除了。</p>
 </main>
@@ -504,6 +540,7 @@ function renderNotFound(siteTitle) {
 module.exports = {
     escapeHtml,
     renderBody,
+    renderLandingPage,
     renderHomePage,
     renderListPage,
     renderPostPage,

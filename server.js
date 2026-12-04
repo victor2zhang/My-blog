@@ -14,7 +14,7 @@ const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         getAllSettings, setSetting,
         listMedia, getMediaById, createMedia, deleteMedia,
         getSetting } = require('./db.js');
-const { renderPostPage, renderPagePage, renderNotFound, renderHomePage, renderListPage, renderFooter, escapeHtml } = require('./render.js');
+const { renderPostPage, renderPagePage, renderNotFound, renderLandingPage, renderHomePage, renderListPage, renderFooter, escapeHtml } = require('./render.js');
 const { renderFeed } = require('./feed.js');
 const { renderMarkdown } = require('./markdown.js');
 const { setEmbedHosts, getEmbedHosts } = require('./markdown.js');
@@ -274,9 +274,9 @@ function sendNotFoundPage(res, siteTitle) {
  * @returns {{kind: 'home'|'category'|'tag', slug: string, page: number}|null}
  */
 function matchListRoute(pathname) {
-    if (pathname === '/') return { kind: 'home', slug: '', page: 1 };
+    if (pathname === '/home') return { kind: 'home', slug: '', page: 1 };
 
-    let m = pathname.match(/^\/page\/(\d+)$/);
+    let m = pathname.match(/^\/home\/page\/(\d+)$/);
     if (m) return { kind: 'home', slug: '', page: Number(m[1]) };
 
     m = pathname.match(/^\/(category|tag)\/([^/]+)$/);
@@ -299,7 +299,27 @@ const server = http.createServer((req, res) =>{
     // 站点根地址（给 canonical / og:url / sitemap 用）
     const siteUrl = 'http://' + (req.headers.host || `127.0.0.1:${port}`);
 
-    // 列表页：首页 / 分类页 / 标签页 / 分页（服务端渲染，SEO + 首屏）
+    // 封面页：一张图 + 站名 + 入口
+    if (req.method === 'GET' && pathname === '/') {
+        const html = renderLandingPage({
+            siteTitle: getSetting('site_title', '我的博客'),
+            siteDescription: getSetting('site_description', ''),
+            siteUrl,
+            ...viewOptions(req),
+        });
+
+        return sendHtml(res, html);
+    }
+
+    // 老的分页地址（/page/2）跳到新位置，避免收藏的链接失效
+    const legacyPage = pathname.match(/^\/page\/(\d+)$/);
+    if (req.method === 'GET' && legacyPage) {
+        res.writeHead(301, { Location: `/home/page/${legacyPage[1]}` });
+        res.end();
+        return;
+    }
+
+    // 列表页：/home / 分类页 / 标签页 / 分页（服务端渲染，SEO + 首屏）
     const listRoute = req.method === 'GET' ? matchListRoute(pathname) : null;
     if (listRoute) {
         const siteTitle = getSetting('site_title', '我的博客');
@@ -386,7 +406,7 @@ const server = http.createServer((req, res) =>{
 
     // 站点地图
     if (req.method === 'GET' && pathname === '/sitemap.xml') {
-        const urls = [siteUrl + '/'];
+        const urls = [siteUrl + '/', siteUrl + '/home'];
 
         for (const post of listPosts('published')) urls.push(`${siteUrl}/p/${post.id}`);
         for (const page of listPages('published')) urls.push(`${siteUrl}/${page.slug}`);

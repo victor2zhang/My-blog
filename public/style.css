@@ -1948,6 +1948,134 @@ html[data-fontsize="l"] {
   margin-top: 10px;
 }
 
+/* ------------------------------- 封面页 ------------------------------- */
+
+.landing {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 40px 24px;
+  text-align: center;
+  color: #fff;
+  background-color: #14100e;
+  background-image:
+    linear-gradient(180deg, rgba(10, 9, 8, 0.25) 0%, rgba(10, 9, 8, 0.55) 55%, rgba(10, 9, 8, 0.9) 100%),
+    var(--hero-image, none);
+  background-size: cover;
+  background-position: center 42%;
+}
+
+.landing-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  max-width: 640px;
+}
+
+/* 进场：一次，三行依次浮起 */
+.landing-kicker,
+.landing-title,
+.landing-enter {
+  animation: landing-rise 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.landing-title {
+  animation-delay: 0.08s;
+}
+
+.landing-enter {
+  animation-delay: 0.18s;
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-kicker {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 0.82rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.landing-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.6rem, 1.6rem + 4vw, 4.6rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.landing-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 13px 30px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.96rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+}
+
+.landing-enter:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.landing-enter:active {
+  transform: translateY(0);
+}
+
+.landing-arrow {
+  transition: transform 0.2s ease;
+}
+
+.landing-enter:hover .landing-arrow {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-kicker,
+  .landing-title,
+  .landing-enter {
+    animation: none;
+  }
+
+  .landing-enter:hover {
+    transform: none;
+  }
+
+  .landing-enter:hover .landing-arrow {
+    transform: none;
+  }
+}
+
+/* 手机：不出图，只留纯色底上的站名和入口 */
+@media (max-width: 900px) {
+  .landing {
+    background-image: none;
+    background-color: #17110f;
+  }
+}
+
 /* ------------------------------- 主题切换 ------------------------------- */
 
 .theme-toggle {
