@@ -53,7 +53,7 @@ function inline(text) {
 
 /* ------------------------------ 块级规则 ------------------------------ */
 
-const RE_HEADING = /^(#{1,6})\s+(.*)$/;
+const RE_HEADING = /^(#{1,6})(?:[ \t]+(.*)|([^\x20-\x7E].*))$/;
 const RE_HR = /^(-{3,}|\*{3,}|_{3,})$/;
 const RE_QUOTE = /^>\s?/;
 const RE_UL = /^[-*+]\s+/;
@@ -95,7 +95,9 @@ function renderMarkdown(source) {
         const heading = RE_HEADING.exec(line);
         if (heading) {
             const level = heading[1].length;
-            out.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+            // 两种写法都收：# 后面有空格，或者后面直接跟非 ASCII 字符（中文习惯）
+            const text = heading[2] != null ? heading[2] : heading[3];
+            out.push(`<h${level}>${inline(text)}</h${level}>`);
             i += 1;
             continue;
         }

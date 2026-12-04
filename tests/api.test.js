@@ -874,6 +874,17 @@ test('Markdown：标题、列表、代码块', async () => {
     assert.ok(html.includes('const a = 1;'));
 });
 
+test('Markdown：中文标题可以不写空格', async () => {
+    assert.ok(renderMarkdown('##测试标题').includes('<h2>测试标题</h2>'));
+    assert.ok(renderMarkdown('#测试小标题').includes('<h1>测试小标题</h1>'));
+    assert.ok(renderMarkdown('###三级标题').includes('<h3>三级标题</h3>'));
+});
+
+test('Markdown：`#` 后接英文或数字不算标题', async () => {
+    assert.ok(renderMarkdown('#1 问题').includes('<p>#1 问题</p>'));
+    assert.ok(renderMarkdown('#tag 标签').includes('<p>#tag 标签</p>'));
+});
+
 test('预览接口需要登录', async () => {
     const res = await fetch(base + '/api/preview', {
         method: 'POST',
