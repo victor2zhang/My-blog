@@ -67,21 +67,22 @@
         notifyChange();
     }
 
-    /** 插入代码块：``` 里面放选中的内容，光标停在语言名位置 */
+    /** 插入代码块：默认标 js，语言名选中方便改 */
     function insertCodeBlock() {
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;
         const selected = textarea.value.slice(start, end);
 
         const before = start > 0 && textarea.value[start - 1] !== '\n' ? '\n' : '';
-        const snippet = before + '```\n' + (selected ? selected + '\n' : '') + '```\n';
+        const lang = 'js';
+        const snippet = before + '```' + lang + '\n' + (selected ? selected + '\n' : '') + '```\n';
 
         textarea.focus();
         textarea.setRangeText(snippet, start, end, 'end');
 
-        // 光标放在 ``` 之后，直接敲 js / python 之类
-        const pos = start + before.length + 3;
-        textarea.setSelectionRange(pos, pos);
+        // 选中语言名：想写 python / bash 直接打字覆盖
+        const langStart = start + before.length + 3;
+        textarea.setSelectionRange(langStart, langStart + lang.length);
         notifyChange();
     }
 

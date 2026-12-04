@@ -108,29 +108,49 @@ function json(res,status,data){
     return;
 }
 
-function serverStatic(res,urlPath){
+/**
+ * 发静态文件
+ * @param {import('node:http').ServerResponse} res
+ * @param {string} urlPath
+ * @param {import('node:http').IncomingMessage} [req] 传了就能用 304 协商缓存
+ * @returns {boolean} 是否处理了这个请求
+ */
+function serverStatic(res, urlPath, req) {
     const rel = urlPath.replace(/^\/+/, '');
-    //const rel = urlPath.replace(/^\/+/, '');
 
-    const filePath = path.normalize(path.join(PUBLIC_DIR,rel));
+    const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
 
     if (!filePath.startsWith(PUBLIC_DIR)) return false;
 
-
     //如果文件不存在，或者是目录，那么给后面
-    if(!fs.existsSync(filePath)) return false;
-    if(!fs.statSync(filePath).isFile()) return false;
+    if (!fs.existsSync(filePath)) return false;
+    if (!fs.statSync(filePath).isFile()) return false;
+
+    const stat = fs.statSync(filePath);
+    const lastModified = stat.mtime.toUTCString();
+
+    // 浏览器带着 If-Modified-Since 来问：没变过就直接 304，省流量
+    const since = req && req.headers['if-modified-since'];
+    if (since && new Date(since).getTime() >= Math.floor(stat.mtime.getTime() / 1000) * 1000) {
+        res.writeHead(304, { 'Last-Modified': lastModified, 'Cache-Control': 'no-cache' });
+        res.end();
+        return true;
+    }
 
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200,{'Content-Type':MIME[ext] || 'application/octet-stream'});
-
+    res.writeHead(200, {
+        'Content-Type': MIME[ext] || 'application/octet-stream',
+        'Content-Length': stat.size,
+        'Last-Modified': lastModified,
+        // no-cache = 每次都来问一嘴，改了立刻生效（不会吃到旧样式）
+        'Cache-Control': 'no-cache',
+    });
 
     //流式发送文件内容
     fs.createReadStream(filePath).pipe(res);
 
     //告诉已经处理完毕了
     return true;
-
 }
 
 const server = http.createServer((req, res) =>{
@@ -206,7 +226,7 @@ Sitemap: ${siteUrl}/sitemap.xml
     }
 
     //有文件，就直接发，不用走路由
-    if (serverStatic(res,pathname)) return;
+    if (serverStatic(res, pathname, req)) return;
 
 
     if(req.method === 'GET' && pathname ==='/api/me'){

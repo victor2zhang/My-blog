@@ -118,7 +118,6 @@ function highlightCode(code, lang) {
     const key = LANG_ALIASES[lang] || lang;
     const pattern = getPattern(key);
     if (!pattern) return escapeHtml(code);
-
     const raw = String(code || '');
     let out = '';
     let last = 0;
@@ -145,6 +144,20 @@ function highlightCode(code, lang) {
 
     out += escapeHtml(raw.slice(last));
     return out;
+}
+
+/** 没写语言时猜一个（猜错只是颜色不对，不影响内容） */
+function detectLanguage(code) {
+    const text = String(code || '');
+
+    if (/^\s*#!.*\b(bash|sh|zsh)\b/m.test(text)) return 'bash';
+    if (/^\s*(def|class)\s+\w+.*:\s*$/m.test(text)) return 'python';
+    if (/^\s*(import|from)\s+[\w.]+.*$/m.test(text) && /:\s*$/m.test(text)) return 'python';
+    if (/\b(SELECT|INSERT\s+INTO|CREATE\s+TABLE|UPDATE\s+\w+\s+SET)\b/i.test(text)) return 'sql';
+    if (/\b(const|let|var|function)\b/.test(text) || /=>/.test(text) || /\bconsole\.log\(/.test(text)) return 'js';
+    if (/\b(echo|export)\b/.test(text) && /^\s*#/m.test(text)) return 'bash';
+
+    return '';
 }
 
 /* ------------------------------ 行内规则 ------------------------------ */
@@ -194,7 +207,7 @@ function renderMarkdown(source) {
 
         // 代码块
         if (RE_FENCE.test(line.trim())) {
-            const lang = line.trim().slice(3).trim();
+            const declared = line.trim().slice(3).trim();
             const body = [];
             i += 1;
             while (i < lines.length && !RE_FENCE.test(lines[i].trim())) {
@@ -204,6 +217,8 @@ function renderMarkdown(source) {
             i += 1; // 跳过结束的 ```
 
             const code = body.join('\n');
+            // 没写语言就猜一个，猜不出就不高亮
+            const lang = declared || detectLanguage(code);
             const classAttr = lang ? ` class="lang-${escapeHtml(lang)}"` : '';
             out.push(`<pre class="code-block"><code${classAttr}>${highlightCode(code, lang)}</code></pre>`);
             continue;

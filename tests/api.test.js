@@ -1160,6 +1160,21 @@ test('摘要里的 Markdown 标记被去掉', async () => {
     await fetch(base + '/api/posts/' + id, { method: 'DELETE', headers: { cookie } });
 });
 
+test('静态文件带缓存协商头，改过才重发', async () => {
+    const res = await fetch(base + '/style.css');
+    assert.strictEqual(res.status, 200);
+
+    const lastModified = res.headers.get('last-modified');
+    assert.ok(lastModified, '应该有 Last-Modified');
+    assert.strictEqual(res.headers.get('cache-control'), 'no-cache');
+
+    // 带着 If-Modified-Since 再问一次 → 304，不用重传
+    const again = await fetch(base + '/style.css', {
+        headers: { 'if-modified-since': lastModified },
+    });
+    assert.strictEqual(again.status, 304);
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 
