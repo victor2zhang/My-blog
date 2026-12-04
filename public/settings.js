@@ -7,6 +7,7 @@
     const descriptionInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="site_description"]'));
     const themeSelect = /** @type {HTMLSelectElement} */ (document.getElementById('theme-select'));
     const layoutSelect = /** @type {HTMLSelectElement} */ (document.getElementById('layout-select'));
+    const beianInput = /** @type {HTMLInputElement} */ (document.getElementById('beian-input'));
 
     function showError(message) {
         errorBox.textContent = message;
@@ -39,6 +40,7 @@
         descriptionInput.value = settings.site_description || '';
         themeSelect.value = settings.site_theme || '';
         layoutSelect.value = settings.site_layout || 'minimal';
+        beianInput.value = settings.site_beian || '';
         document.title = '站点设置 · ' + (settings.site_title || '我的博客');
     }
 
@@ -54,6 +56,7 @@
                 site_description: descriptionInput.value.trim(),
                 site_theme: themeSelect.value,
                 site_layout: layoutSelect.value,
+                site_beian: beianInput.value.trim(),
             }),
         });
 

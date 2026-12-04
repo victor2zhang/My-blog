@@ -1448,6 +1448,50 @@ html[data-theme="dark"] .tok-keyword {
   font-size: 0.72rem;
 }
 
+/* ------------------------------- 页脚 ------------------------------- */
+
+.site-footer {
+  margin-top: 72px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.footer-inner {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 34px 24px 46px;
+}
+
+.footer-brand {
+  margin: 0 0 14px;
+  color: var(--text-soft);
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  font-size: 0.84rem;
+}
+
+.footer-nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.footer-nav a:hover {
+  color: var(--accent);
+}
+
+.footer-beian {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.02em;
+}
+
 /* ------------------------------- 主题切换 ------------------------------- */
 
 .theme-toggle {

@@ -14,7 +14,8 @@ const { listPosts, createPost, getPostById, getPostRow, getPostPreview,
         getAllSettings, setSetting,
         listMedia, getMediaById, createMedia, deleteMedia,
         getSetting } = require('./db.js');
-const { renderPostPage, renderPagePage, renderNotFound, renderHomePage, renderListPage, escapeHtml } = require('./render.js');
+const { renderPostPage, renderPagePage, renderNotFound, renderHomePage, renderListPage, renderFooter, escapeHtml } = require('./render.js');
+const { renderFeed } = require('./feed.js');
 const { renderMarkdown } = require('./markdown.js');
 const { verifyPassword, createSession, getSessionUserId, destroySession } = require('./auth.js');
 
@@ -160,6 +161,19 @@ function json(res,status,data){
 const PAGE_SIZE = 10;
 
 /**
+ * 页脚：每次请求现算，数据量很小
+ * @param {string} siteTitle
+ */
+function buildFooter(siteTitle) {
+    return renderFooter({
+        siteTitle,
+        categories: listCategories(),
+        pages: listPages('published'),
+        beian: getSetting('site_beian', ''),
+    });
+}
+
+/**
  * 发一个完整 HTML 页面
  * @param {import('node:http').ServerResponse} res
  * @param {string} html
@@ -256,14 +270,39 @@ const server = http.createServer((req, res) =>{
         const html = listRoute.kind === 'home'
             ? renderHomePage({
                 siteTitle, siteDescription, posts, user, siteUrl,
-                page, totalPages, ...viewOptions(req),
+                page, totalPages, footer: buildFooter(siteTitle), ...viewOptions(req),
             })
             : renderListPage({
                 siteTitle, kind: listRoute.kind, name, posts, total,
-                page, totalPages, basePath, user, siteUrl, ...viewOptions(req),
+                page, totalPages, basePath, user, siteUrl,
+                footer: buildFooter(siteTitle), ...viewOptions(req),
             });
 
         return sendHtml(res, html);
+    }
+
+    // RSS 订阅源（全文）
+    if (req.method === 'GET' && pathname === '/feed.xml') {
+        const siteTitle = getSetting('site_title', '我的博客');
+
+        // 订阅源按时间倒序，置顶不影响阅读器里的顺序
+        const posts = listPosts('published')
+            .slice()
+            .sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
+
+        const xml = renderFeed({
+            siteTitle,
+            siteDescription: getSetting('site_description', ''),
+            siteUrl,
+            posts,
+        });
+
+        res.writeHead(200, {
+            'Content-Type': 'application/rss+xml; charset=utf-8',
+            'Content-Length': Buffer.byteLength(xml),
+        });
+        res.end(xml);
+        return;
     }
 
     // 站点地图
@@ -438,7 +477,7 @@ Sitemap: ${siteUrl}/sitemap.xml
             return;
         }
 
-        const html = renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, ...viewOptions(req) });
+        const html = renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, footer: buildFooter(siteTitle), ...viewOptions(req) });
         res.writeHead(200, {
             'Content-Type': 'text/html; charset=utf-8',
             'Content-Length': Buffer.byteLength(html),
@@ -764,6 +803,10 @@ Sitemap: ${siteUrl}/sitemap.xml
                 setSetting('site_layout', LAYOUTS.includes(layout) ? layout : 'minimal');
             }
 
+            // 备案号：填了就显示在页脚
+            const beian = form.get('site_beian');
+            if (beian !== null) setSetting('site_beian', beian.trim());
+
             json(res, 200, getAllSettings());
         });
         return;
@@ -866,7 +909,7 @@ Sitemap: ${siteUrl}/sitemap.xml
         const published = getPublishedPage(maybeSlug);
 
         if (published) {
-            const html = renderPagePage({ siteTitle, page: published, user, siteUrl, ...viewOptions(req) });
+            const html = renderPagePage({ siteTitle, page: published, user, siteUrl, footer: buildFooter(siteTitle), ...viewOptions(req) });
             res.writeHead(200, {
                 'Content-Type': 'text/html; charset=utf-8',
                 'Content-Length': Buffer.byteLength(html),

@@ -1306,6 +1306,67 @@ test('sitemap 收录分类页和标签页', async () => {
     assert.ok(xml.includes('/tag/'), '应该收录标签页');
 });
 
+/* ------------------------------- RSS / 页脚 ------------------------------- */
+
+test('RSS 是全文订阅源，站内地址为绝对地址', async () => {
+    const res = await fetch(base + '/feed.xml');
+    assert.strictEqual(res.status, 200);
+    assert.ok(String(res.headers.get('content-type')).includes('rss'), '应该是 rss 类型');
+
+    const xml = await res.text();
+
+    assert.ok(xml.includes('<rss version="2.0"'));
+    assert.ok(xml.includes('<item>'), '应该有文章条目');
+    assert.ok(xml.includes('</channel>'));
+
+    // 全文：description 里是转义过的 HTML
+    assert.ok(xml.includes('&lt;p&gt;'), 'description 里应该是完整的正文 HTML');
+
+    // 站内图片必须补成绝对地址，否则阅读器里全是裂图
+    assert.ok(!/="\/uploads\//.test(xml), '不该残留相对地址');
+});
+
+test('草稿不出现在订阅源里', async () => {
+    const created = await fetch(base + '/api/posts', {
+        method: 'POST',
+        headers: { cookie },
+        body: 'title=不该被订阅的草稿&body=秘密内容&action=draft',
+    });
+    const { id } = await created.json();
+
+    const xml = await (await fetch(base + '/feed.xml')).text();
+    assert.ok(!xml.includes('不该被订阅的草稿'), '草稿不能进订阅源');
+    assert.ok(!xml.includes('秘密内容'));
+
+    await fetch(base + '/api/posts/' + id, { method: 'DELETE', headers: { cookie } });
+});
+
+test('公开页都有页脚，备案号可配置', async () => {
+    await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ site_beian: '京 ICP 备 12345678 号' }).toString(),
+    });
+
+    const home = await (await fetch(base + '/')).text();
+    assert.ok(home.includes('class="site-footer"'), '首页应有页脚');
+    assert.ok(home.includes('href="/feed.xml"'), '页脚应有 RSS 入口');
+    assert.ok(home.includes('京 ICP 备 12345678 号'), '应该显示备案号');
+
+    // head 里也要声明订阅源，浏览器/阅读器才能发现
+    assert.ok(home.includes('type="application/rss+xml"'));
+
+    // 清空后不再显示
+    await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ site_beian: '' }).toString(),
+    });
+
+    const after = await (await fetch(base + '/')).text();
+    assert.ok(!after.includes('京 ICP 备 12345678 号'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

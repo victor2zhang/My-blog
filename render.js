@@ -37,9 +37,9 @@ function formatDate(value) {
 
 /**
  * 页面外壳：标题、描述、canonical、Open Graph、布局与主题
- * @param {{ title: string, description: string, body: string, canonical?: string, type?: string, layout?: string, themeFile?: string }} options
+ * @param {{ title: string, description: string, body: string, canonical?: string, type?: string, layout?: string, themeFile?: string, footer?: string }} options
  */
-function htmlShell({ title, description, body, canonical, type, layout, themeFile }) {
+function htmlShell({ title, description, body, canonical, type, layout, themeFile, footer }) {
     const meta = canonical
         ? `    <link rel="canonical" href="${escapeHtml(canonical)}">
     <meta property="og:title" content="${escapeHtml(title)}">
@@ -62,14 +62,49 @@ function htmlShell({ title, description, body, canonical, type, layout, themeFil
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}">
 ${meta}    <link rel="stylesheet" href="/style.css">${themeLink}
+    <link rel="alternate" type="application/rss+xml" title="RSS" href="/feed.xml">
     <script src="/theme.js"></script>
 </head>
 <body>
 ${body}
+${footer || ''}
 <script src="/code-block-ui.js"></script>
 </body>
 </html>
 `;
+}
+
+/* ------------------------------- 页脚 ------------------------------- */
+
+/**
+ * 页脚：全部文章 + 分类入口 + 固定页 + RSS + 备案号
+ * @param {{ siteTitle: string, categories?: any[], pages?: any[], beian?: string }} options
+ */
+function renderFooter({ siteTitle, categories, pages, beian }) {
+    const year = new Date().getFullYear();
+
+    const pageLinks = (pages || [])
+        .map((page) => `<a href="/${escapeHtml(page.slug)}">${escapeHtml(page.title)}</a>`)
+        .join('');
+
+    const catLinks = (categories || [])
+        .filter((category) => Number(category.post_count) > 0)
+        .slice(0, 6)
+        .map((category) => `<a href="/category/${escapeHtml(category.slug)}">${escapeHtml(category.name)}</a>`)
+        .join('');
+
+    return `<footer class="site-footer">
+  <div class="footer-inner">
+    <p class="footer-brand">© ${year} ${escapeHtml(siteTitle)}</p>
+    <nav class="footer-nav">
+      <a href="/">全部文章</a>
+      ${catLinks}
+      ${pageLinks}
+      <a href="/feed.xml">RSS</a>
+    </nav>
+    ${beian ? `<p class="footer-beian">${escapeHtml(beian)}</p>` : ''}
+  </div>
+</footer>`;
 }
 
 /* ---------------------------- 列表项（共用） ---------------------------- */
@@ -152,9 +187,9 @@ function renderAdminBar(user) {
 /* ------------------------------- 首页 ------------------------------- */
 
 /**
- * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string, layout?: string, themeFile?: string, page?: number, totalPages?: number }} options
+ * @param {{ siteTitle: string, siteDescription: string, posts: any[], user: any, siteUrl: string, layout?: string, themeFile?: string, page?: number, totalPages?: number, footer?: string }} options
  */
-function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layout, themeFile, page = 1, totalPages = 1 }) {
+function renderHomePage({ siteTitle, siteDescription, posts, user, siteUrl, layout, themeFile, page = 1, totalPages = 1, footer }) {
     const site = siteTitle || SITE_FALLBACK;
     const adminBar = renderAdminBar(user);
     const items = renderPostItems(posts);
@@ -179,15 +214,16 @@ ${adminBar}<header class="site-header">
         type: 'website',
         layout,
         themeFile,
+        footer,
     });
 }
 
 /* ---------------------------- 分类页 / 标签页 ---------------------------- */
 
 /**
- * @param {{ siteTitle: string, kind: 'category'|'tag', name: string, posts: any[], total: number, page: number, totalPages: number, basePath: string, user: any, siteUrl: string, layout?: string, themeFile?: string }} options
+ * @param {{ siteTitle: string, kind: 'category'|'tag', name: string, posts: any[], total: number, page: number, totalPages: number, basePath: string, user: any, siteUrl: string, layout?: string, themeFile?: string, footer?: string }} options
  */
-function renderListPage({ siteTitle, kind, name, posts, total, page, totalPages, basePath, user, siteUrl, layout, themeFile }) {
+function renderListPage({ siteTitle, kind, name, posts, total, page, totalPages, basePath, user, siteUrl, layout, themeFile, footer }) {
     const site = siteTitle || SITE_FALLBACK;
     const adminBar = renderAdminBar(user);
     const items = renderPostItems(posts);
@@ -228,15 +264,16 @@ ${adminBar}<header class="list-header">
         type: 'website',
         layout,
         themeFile,
+        footer,
     });
 }
 
 /* ----------------------------- 文章详情 ----------------------------- */
 
 /**
- * @param {{ siteTitle: string, post: any, tags: {name: string, slug?: string}[], user: any, isPreview?: boolean, siteUrl: string, layout?: string, themeFile?: string }} options
+ * @param {{ siteTitle: string, post: any, tags: {name: string, slug?: string}[], user: any, isPreview?: boolean, siteUrl: string, layout?: string, themeFile?: string, footer?: string }} options
  */
-function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layout, themeFile }) {
+function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layout, themeFile, footer }) {
     const site = siteTitle || SITE_FALLBACK;
 
     let draftBadge = '';
@@ -304,15 +341,16 @@ function renderPostPage({ siteTitle, post, tags, user, isPreview, siteUrl, layou
         type: 'article',
         layout,
         themeFile,
+        footer,
     });
 }
 
 /* ----------------------------- 独立页面 ----------------------------- */
 
 /**
- * @param {{ siteTitle: string, page: any, isPreview?: boolean, user?: any, siteUrl: string, layout?: string, themeFile?: string }} options
+ * @param {{ siteTitle: string, page: any, isPreview?: boolean, user?: any, siteUrl: string, layout?: string, themeFile?: string, footer?: string }} options
  */
-function renderPagePage({ siteTitle, page, isPreview, user, siteUrl, layout, themeFile }) {
+function renderPagePage({ siteTitle, page, isPreview, user, siteUrl, layout, themeFile, footer }) {
     const site = siteTitle || SITE_FALLBACK;
 
     let badge = '';
@@ -349,6 +387,7 @@ function renderPagePage({ siteTitle, page, isPreview, user, siteUrl, layout, the
         type: 'article',
         layout,
         themeFile,
+        footer,
     });
 }
 
@@ -375,5 +414,6 @@ module.exports = {
     renderListPage,
     renderPostPage,
     renderPagePage,
+    renderFooter,
     renderNotFound,
 };
