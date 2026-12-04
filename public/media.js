@@ -2,7 +2,8 @@
     const grid = document.getElementById('media-grid');
     const errorBox = document.getElementById('error');
     const fileInput = /** @type {HTMLInputElement} */ (document.getElementById('file-input'));
-    const uploadButton = /** @type {HTMLButtonElement} */ (document.getElementById('upload-button'));
+    const uploadZone = /** @type {HTMLElement} */ (document.getElementById('upload-zone'));
+    const statusBox = /** @type {HTMLElement} */ (document.getElementById('upload-status'));
 
     /* -------------------- 从编辑页跳过来：返回时回到编辑页 -------------------- */
 
@@ -78,8 +79,7 @@
     /* ------------------------------ 复制 ------------------------------ */
 
     async function copySnippet(button, item) {
-        const url = '/uploads/' + item.filename;
-        const snippet = `![${item.original_name}](${url})`;
+        const snippet = `![${item.original_name}](/uploads/${item.filename})`;
 
         try {
             await navigator.clipboard.writeText(snippet);
@@ -104,41 +104,65 @@
         }
     }
 
-    /* ------------------------------ 上传 ------------------------------ */
+    /* ------------------------------ 批量上传 ------------------------------ */
 
-    uploadButton.addEventListener('click', async () => {
+    /** @param {FileList|File[]} files */
+    async function uploadFiles(files) {
+        const list = Array.from(files);
+        if (!list.length) return;
+
         errorBox.hidden = true;
+        statusBox.hidden = false;
 
-        const file = fileInput.files && fileInput.files[0];
-        if (!file) {
-            showError('先选一张图片');
-            return;
-        }
+        let done = 0;
+        let failed = 0;
 
-        uploadButton.disabled = true;
-        uploadButton.textContent = '上传中…';
+        for (const file of list) {
+            statusBox.textContent = `上传中 ${done + failed + 1}/${list.length}：${file.name}`;
 
-        try {
-            // 请求体直接就是文件本身（不是 multipart），服务端按原始字节写盘
-            const res = await fetch('/api/media?name=' + encodeURIComponent(file.name), {
-                method: 'POST',
-                body: file,
-            });
+            try {
+                const res = await fetch('/api/media?name=' + encodeURIComponent(file.name), {
+                    method: 'POST',
+                    body: file,
+                });
 
-            if (!res.ok) {
-                const data = await res.json().catch(() => ({}));
-                showError(data.error || '上传失败');
-                return;
+                if (!res.ok) throw new Error('failed');
+                done += 1;
+            } catch (err) {
+                failed += 1;
             }
-
-            fileInput.value = '';
-            load();
-        } catch (err) {
-            showError('上传失败：' + err.message);
-        } finally {
-            uploadButton.disabled = false;
-            uploadButton.textContent = '上传';
         }
+
+        statusBox.textContent = failed
+            ? `完成 ${done} 个，失败 ${failed} 个（超过 5MB 或格式不支持）`
+            : `已上传 ${done} 张`;
+
+        fileInput.value = '';
+        load().catch(() => showError('刷新列表失败'));
+
+        setTimeout(() => { statusBox.hidden = true; }, 4000);
+    }
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files.length) uploadFiles(fileInput.files);
+    });
+
+    // 拖拽上传
+    uploadZone.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        uploadZone.classList.add('is-over');
+    });
+
+    uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('is-over');
+    });
+
+    uploadZone.addEventListener('drop', (event) => {
+        event.preventDefault();
+        uploadZone.classList.remove('is-over');
+
+        const dropped = event.dataTransfer && event.dataTransfer.files;
+        if (dropped && dropped.length) uploadFiles(dropped);
     });
 
     load().catch((err) => showError('加载失败：' + err.message));

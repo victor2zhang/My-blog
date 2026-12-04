@@ -1044,6 +1044,88 @@ html[data-theme="dark"] .saved-hint {
   color: #6fdc8c;
 }
 
+/* ------------------------------- 上传区 ------------------------------- */
+
+.upload-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 34px 20px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.upload-zone:hover,
+.upload-zone.is-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.upload-icon {
+  color: var(--accent);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.upload-title {
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 550;
+}
+
+.upload-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.upload-status {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ------------------------------- 代码高亮 ------------------------------- */
+
+.tok-comment {
+  color: #6a737d;
+  font-style: italic;
+}
+
+.tok-string {
+  color: #22863a;
+}
+
+.tok-number {
+  color: #b31d28;
+}
+
+.tok-keyword {
+  color: #005cc5;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .tok-comment {
+  color: #7f848e;
+}
+
+html[data-theme="dark"] .tok-string {
+  color: #98c379;
+}
+
+html[data-theme="dark"] .tok-number {
+  color: #d19a66;
+}
+
+html[data-theme="dark"] .tok-keyword {
+  color: #61afef;
+}
+
 /* ------------------------------- 主题切换 ------------------------------- */
 
 .theme-toggle {

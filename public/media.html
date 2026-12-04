@@ -22,12 +22,14 @@
 
         <p id="error" hidden></p>
 
-        <div class="admin-create">
-            <input type="file" id="file-input" accept="image/png,image/jpeg,image/gif,image/webp">
-            <button type="button" id="upload-button">上传</button>
-        </div>
+        <label class="upload-zone" id="upload-zone">
+            <input type="file" id="file-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+            <span class="upload-icon">＋</span>
+            <span class="upload-title">点击选图，或把文件拖进来</span>
+            <span class="upload-hint">支持多选 · png / jpg / gif / webp · 单个不超过 5MB</span>
+        </label>
 
-        <p class="media-hint">支持 png / jpg / gif / webp，单个文件不超过 5MB。上传后可复制 Markdown 片段贴进文章。</p>
+        <p class="upload-status" id="upload-status" hidden></p>
 
         <div id="media-grid" class="media-grid"></div>
     </div>

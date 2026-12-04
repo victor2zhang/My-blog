@@ -27,6 +27,126 @@ function safeUrl(raw) {
     return '#';
 }
 
+/* ------------------------------ 代码高亮 ------------------------------ */
+
+/**
+ * 极简高亮：按"注释 / 字符串 / 数字 / 关键字"着色。
+ *
+ * 不是真正的语法分析，是**词法级**的着色——够好看，也不会认错。
+ * 输出前每一段都会转义。
+ */
+const LANG_DEFS = {
+    js: {
+        words: 'const let var function return if else for while do switch case break continue class extends new this super async await try catch finally throw typeof instanceof in of delete void yield import export from default null true false undefined',
+        line: '//',
+        block: true,
+    },
+    ts: {
+        words: 'const let var function return if else for while do switch case break continue class extends new this super async await try catch finally throw typeof instanceof in of delete void yield import export from default null true false undefined interface type enum implements readonly public private protected namespace declare as any unknown never',
+        line: '//',
+        block: true,
+    },
+    json: { words: 'true false null', line: null, block: false },
+    python: {
+        words: 'def class return if elif else for while in import from as pass raise try except finally with lambda yield global nonlocal assert del None True False and or not is break continue',
+        line: '#',
+        block: false,
+    },
+    bash: {
+        words: 'if then else fi for do done case esac function return export local echo cd source while until',
+        line: '#',
+        block: false,
+    },
+    sql: {
+        words: 'select from where insert into values update set delete create table drop alter join left right inner outer on group by order limit offset as and or not null is in like primary key foreign references distinct count sum avg min max',
+        line: '--',
+        block: true,
+        flags: 'gi',
+    },
+    css: { words: 'important media supports root', line: null, block: true },
+};
+
+const LANG_ALIASES = {
+    javascript: 'js',
+    jsx: 'js',
+    typescript: 'ts',
+    tsx: 'ts',
+    py: 'python',
+    sh: 'bash',
+    shell: 'bash',
+    zsh: 'bash',
+    postgres: 'sql',
+    postgresql: 'sql',
+    mysql: 'sql',
+};
+
+/** @type {Record<string, RegExp>} */
+const PATTERN_CACHE = {};
+
+function escapeRegex(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** @param {string} lang */
+function getPattern(lang) {
+    if (PATTERN_CACHE[lang]) return PATTERN_CACHE[lang];
+
+    const def = LANG_DEFS[lang];
+    if (!def) return null;
+
+    const parts = [];
+
+    // 注释必须在字符串前面，否则 // "abc" 会被当成字符串
+    if (def.block) parts.push('(?<comment>/\\*[\\s\\S]*?\\*/)');
+    if (def.line) parts.push(`(?<line>${escapeRegex(def.line)}[^\\n]*)`);
+
+    parts.push('(?<string>"(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\'|`(?:[^`\\\\]|\\\\.)*`)');
+    parts.push('(?<number>\\b\\d+(?:\\.\\d+)?\\b)');
+
+    if (def.words) {
+        const words = def.words.trim().split(/\s+/).map(escapeRegex).join('|');
+        parts.push(`(?<keyword>\\b(?:${words})\\b)`);
+    }
+
+    const pattern = new RegExp(parts.join('|'), def.flags || 'g');
+    PATTERN_CACHE[lang] = pattern;
+    return pattern;
+}
+
+/** @param {string} code @param {string} lang */
+function highlightCode(code, lang) {
+    const key = LANG_ALIASES[lang] || lang;
+    const pattern = getPattern(key);
+    if (!pattern) return escapeHtml(code);
+
+    const raw = String(code || '');
+    let out = '';
+    let last = 0;
+    /** @type {RegExpExecArray|null} */
+    let match;
+
+    pattern.lastIndex = 0;
+
+    while ((match = pattern.exec(raw)) !== null) {
+        out += escapeHtml(raw.slice(last, match.index));
+
+        const groups = /** @type {any} */ (match).groups || {};
+        let cls = 'keyword';
+        if (groups.comment || groups.line) cls = 'comment';
+        else if (groups.string) cls = 'string';
+        else if (groups.number) cls = 'number';
+
+        out += `<span class="tok-${cls}">${escapeHtml(match[0])}</span>`;
+        last = pattern.lastIndex;
+
+        // 空匹配保护，避免死循环
+        if (match.index === pattern.lastIndex) pattern.lastIndex += 1;
+    }
+
+    out += escapeHtml(raw.slice(last));
+    return out;
+}
+
 /* ------------------------------ 行内规则 ------------------------------ */
 
 function inline(text) {
@@ -74,6 +194,7 @@ function renderMarkdown(source) {
 
         // 代码块
         if (RE_FENCE.test(line.trim())) {
+            const lang = line.trim().slice(3).trim();
             const body = [];
             i += 1;
             while (i < lines.length && !RE_FENCE.test(lines[i].trim())) {
@@ -81,7 +202,10 @@ function renderMarkdown(source) {
                 i += 1;
             }
             i += 1; // 跳过结束的 ```
-            out.push(`<pre class="code-block"><code>${escapeHtml(body.join('\n'))}</code></pre>`);
+
+            const code = body.join('\n');
+            const classAttr = lang ? ` class="lang-${escapeHtml(lang)}"` : '';
+            out.push(`<pre class="code-block"><code${classAttr}>${highlightCode(code, lang)}</code></pre>`);
             continue;
         }
 
@@ -185,4 +309,4 @@ function toPlainText(source, max = 0) {
     return text;
 }
 
-module.exports = { renderMarkdown, toPlainText, escapeHtml, safeUrl };
+module.exports = { renderMarkdown, toPlainText, escapeHtml, safeUrl, highlightCode };

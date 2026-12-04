@@ -67,6 +67,24 @@
         notifyChange();
     }
 
+    /** 插入代码块：``` 里面放选中的内容，光标停在语言名位置 */
+    function insertCodeBlock() {
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const selected = textarea.value.slice(start, end);
+
+        const before = start > 0 && textarea.value[start - 1] !== '\n' ? '\n' : '';
+        const snippet = before + '```\n' + (selected ? selected + '\n' : '') + '```\n';
+
+        textarea.focus();
+        textarea.setRangeText(snippet, start, end, 'end');
+
+        // 光标放在 ``` 之后，直接敲 js / python 之类
+        const pos = start + before.length + 3;
+        textarea.setSelectionRange(pos, pos);
+        notifyChange();
+    }
+
     function openImagePicker() {
         /** @type {any} */ (window).openMediaPicker((item) => {
             insertImage(item.original_name, '/uploads/' + item.filename);
@@ -107,6 +125,7 @@
         if (action === 'bold') wrap('**', '**', '粗体文字');
         else if (action === 'italic') wrap('*', '*', '斜体文字');
         else if (action === 'code') wrap('`', '`', '代码');
+        else if (action === 'codeblock') insertCodeBlock();
         else if (action === 'link') {
             const url = window.prompt('链接地址', 'https://');
             if (url) wrap('[', `](${url})`, '链接文字');

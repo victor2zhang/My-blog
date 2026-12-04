@@ -871,7 +871,24 @@ test('Markdown：标题、列表、代码块', async () => {
     assert.ok(html.includes('<h2>标题</h2>'));
     assert.ok(html.includes('<ul><li>一</li><li>二</li></ul>'));
     assert.ok(html.includes('<pre class="code-block">'));
-    assert.ok(html.includes('const a = 1;'));
+    assert.ok(html.includes('lang-js'));
+    assert.ok(html.includes('const'));
+});
+
+test('代码高亮：关键字、字符串、注释', async () => {
+    const html = renderMarkdown('```js\nconst s = "hi"; // 注释\n```');
+
+    assert.ok(html.includes('tok-keyword'), '关键字应被包起来');
+    assert.ok(html.includes('tok-string'), '字符串应被包起来');
+    assert.ok(html.includes('tok-comment'), '注释应被包起来');
+});
+
+test('代码高亮：未知语言只转义不高亮', async () => {
+    const html = renderMarkdown('```text\n<script>alert(1)</script>\n```');
+
+    assert.ok(!html.includes('<script>'), '不能出现真的 script 标签');
+    assert.ok(html.includes('&lt;script&gt;'));
+    assert.ok(!html.includes('tok-keyword'));
 });
 
 test('Markdown：中文标题可以不写空格', async () => {
