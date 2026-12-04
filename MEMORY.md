@@ -42,7 +42,7 @@
 - 第二阶段起改为**前后端分离**：后端只出 JSON，前端是 `public/` 下的静态文件
 - 浏览器端脚本用 **IIFE** 包裹，避免顶层变量冲突
 - 类型检查：`npm run check`（`tsc --noEmit`，`noImplicitAny: false` 只保留真正的错误）
-- 自动化测试：`npm test`（**87 个用例**，用临时数据库，不碰 `blog.db`）
+- 自动化测试：`npm test`（**115 个用例**，用临时数据库，不碰 `blog.db`）
 - `server.js` 导出 `server`，只有直接运行时才 `listen` —— 为了可测试
 
 ## 路线
@@ -91,6 +91,13 @@
 公开页全部服务端渲染（首页 / 文章 / 独立页），后台仍是 SPA。
 sitemap.xml、robots.txt、canonical、Open Graph。
 
+### 第 5 期：内容发现与阅读体验（已完成）
+
+分类短名与拼音表、分类页 / 标签页、分页、全文 RSS、页脚、侧栏抽屉、移动端折叠条、
+返回顶部与字号三档、中文字体子集化。
+
+**这一期定的边界**：主题收敛到 editorial 一套；标签自动拼音、分类手填短名。
+
 ### 编辑器（已完成）
 
 自研零依赖 Markdown 渲染器、工具栏、媒体库选图插入、服务端预览、本地草稿自动保存。
@@ -101,12 +108,15 @@ sitemap.xml、robots.txt、canonical、Open Graph。
 
 ```
 posts:       id, title, body, category_id, status(draft|published), published_at,
-             draft_title, draft_body, draft_category_id, draft_tags(JSON)
-categories:  id, name
-tags:        id, name
+             pinned, cover, summary,
+             draft_title, draft_body, draft_category_id, draft_tags(JSON),
+             draft_cover, draft_summary
+categories:  id, name, slug            -- slug 手填，空 = cat-<id>
+tags:        id, name, slug            -- slug 自动拼音，空 = tag-<id>
 post_tags:   post_id, tag_id（复合主键）
 pages:       id, slug, title, body, status, draft_title, draft_body
-settings:    key, value
+settings:    key, value                -- 含 site_title/site_description/site_layout/site_theme/site_font/site_beian
+media:       id, filename, original_name, size, ...
 users:       id, username, password_hash
 sessions:    内存 Map（不在数据库里）
 ```
@@ -126,7 +136,7 @@ sessions:    内存 Map（不在数据库里）
 |---|---|---|
 | 令牌 | `public/style.css` 的 `:root` | 颜色、字体、字号、行高、间距、正文宽度 |
 | 布局 | `<html data-layout="minimal\|magazine\|card">` | 列表形态 |
-| 主题 | `public/themes/*.css` | 只覆盖令牌（editorial / ink / warm） |
+| 主题 | `public/themes/*.css` | 只覆盖令牌（editorial） |
 
 **预览不用改数据库**：`/?theme=editorial&layout=magazine`，URL 参数优先于设置。
 
@@ -158,6 +168,20 @@ python tools/subset-font.py <原字体> <字符文件> public/fonts/song.woff2
 
 **注意**：`python -m fontTools.subset --output-file=...` 在 PowerShell 里传参会被吞，要用 Python 脚本调 API。
 
+## 内容发现
+
+| 地址 | 内容 |
+|---|---|
+| `/` `/page/N` | 首页与分页，每页 10 篇 |
+| `/category/<slug>` | 分类页（大标题、有缩略图） |
+| `/tag/<slug>` | 标签页（`#` 前缀、无缩略图、更紧凑） |
+| `/feed.xml` | 全文 RSS，站内地址已补成绝对地址 |
+
+**分类与标签是两种东西**：分类是"归属"（一篇最多一个），标签是"跨分类的标记"（一篇可多个）。
+
+页面右侧（桌面）有一个**左侧浮层抽屉**：贴边把手 `›`，展开不推挤文章，点空白或 Esc 收起。
+手机（`≤900px`）没有抽屉，用列表上方的 `<details>` 折叠条。
+
 ## 两个会话并行开发
 
 本项目同时有多个对话在改。**每次接手先做三件事**：
@@ -183,3 +207,8 @@ python tools/subset-font.py <原字体> <字符文件> public/fonts/song.woff2
 - 编辑文件偶尔遇到 `ReplaceFileW EIO`（被 VS Code / 杀软占用），重试一次即可
 - **静态服务的 MIME 表要覆盖所有会被访问的扩展名**：漏了 `.jpg` 会把图片当 `application/octet-stream` 发出去
 - **多会话并行时先看 `git status`**：别人可能已经加了文件但没提交，直接覆盖会丢东西
+- **不要用 PowerShell 批量改代码文件**：`Get-Content -Raw` 按系统 GBK 读、`Set-Content` 按 UTF-8 写，中文全变乱码。改代码只用编辑工具
+- **沙箱里 `pip install` 会失败**（写不了临时目录的 `.whl.metadata`）；改下 wheel + `tar -xf` 解压 + `PYTHONPATH`
+- **Windows 的 `Expand-Archive` 不认 `.whl`**，用 `tar -xf` 才行
+- **pip 残留的 `pip-*` 临时目录可能删不掉**，那是沙箱层拦的（ACL 诊断会报 `NOT_THIS_CLASS`），要在完全访问模式下删
+- **给列表加侧栏会污染"整页提取链接"的测试**：侧栏也输出 `/p/:id`，比较分页时要先截取 `<ul id="post-list">` 那一段

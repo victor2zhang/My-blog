@@ -650,7 +650,7 @@ const IMAGE_PATTERN = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
 ---
 
-# 第 4 期：SEO 与渲染策略（进行中）
+# 第 4 期：SEO 与渲染策略（已完成）
 
 ## 4A：文章详情页服务端渲染 ✅
 
@@ -1600,3 +1600,353 @@ function safeUrl(raw) {
     return '#';   // javascript: 之类一律拒绝
 }
 ```
+
+---
+
+# 第 5 期：内容发现与阅读体验（已完成）
+
+## 为什么开这一期
+
+做完第 4 期后，站点可以读单篇，但**找不到第二篇**：
+
+| 问题 | 现象 |
+|---|---|
+| 分类只显示，点了没去处 | `/category/技术` → 404 |
+| 标签同理 | `/tag/xxx` → 404 |
+| 只有首页一条流水 | 3 篇还行，50 篇就是灾难 |
+| 没有订阅方式 | `/feed.xml` → 404 |
+| 三套主题并存 | 每改一次样式要验三套 |
+
+诊断先行——**先查事实，再定方案**：
+
+```js
+// 当时跑的一次体检
+console.log('有分页:', /page=|下一页/.test(home));        // false
+console.log('分类浏览:', (await fetch('/category/1')).status);  // 404
+console.log('RSS:', (await fetch('/feed.xml')).status);         // 404
+```
+
+---
+
+## 5A：短名、列表页与分页 ✅
+
+### 数据
+
+```sql
+categories.slug  TEXT    -- 手填；留空退化成 cat-<id>
+tags.slug        TEXT    -- 自动拼音；退化 tag-<id>
+```
+
+用 `ensureColumn()` 做幂等迁移，老标签在启动时补一次短名。
+
+### 两种短名，两种策略
+
+| | 分类 | 标签 |
+|---|---|---|
+| 谁创建 | 人在后台建 | 发文时凭空长出来 |
+| 怎么来 | **手填**，留空 `cat-<id>` | **自动拼音**，`技术 → ji-shu` |
+| 为什么 | 分类少，人可控 | 标签多且随手建，不可能逐个填 |
+
+分类输入框的**灰色占位符就是拼音建议**（服务端 `toSlug(name)` 算好传过去）。
+
+### 拼音表怎么来的
+
+```js
+// pinyin-data.js
+const DATA = `a=啊阿吖…
+ai=哀挨矮…
+ba=八巴叭…`;
+```
+
+- 数据源：[mozillazg/pinyin-data](https://github.com/mozillazg/pinyin-data)（MIT）
+- 压成 `拼音=汉字` 的行格式：**413 个无声调音节，36455 个字，约 110 KB**
+- 运行时拆成 `Map<汉字, 拼音>`，**零运行时依赖**
+
+**为什么不用 `tiny-pinyin`**：它靠 `Intl.Collator` 的排序反推拼音，ICU 版本一变结果就可能漂移。**显式字表是确定的。**
+
+多音字只取第一读音（`长 → zhang`），冲突靠 `-2` `-3` 后缀解决。
+
+### 地址与分页
+
+| 地址 | 含义 |
+|---|---|
+| `/` `/page/2` | 首页 / 第 2 页 |
+| `/category/ji-shu` | 分类页 |
+| `/category/ji-shu/page/2` | 分类第 2 页 |
+| `/tag/ce-shi` | 标签页 |
+
+**规则**：每页 10 篇；只有一页时不渲染分页条；**页码超出范围返回 404**（不给空白页）。
+
+### 分类页与标签页要有区分度
+
+不是换个标题就完了，**结构上不一样**：
+
+| | 分类页 | 标签页 |
+|---|---|---|
+| 标题 | 2.4rem 大标题 | 1.7rem，前面挂 `#` |
+| 语气 | 「这个分类下的全部文章」 | 「带这个标签的文章，可能来自不同分类」 |
+| 列表 | 有缩略图 | **不出图、行更紧** |
+
+> **分类是"归属"，标签是"标记"。** 一个值得大标题，一个用于扫标题。
+
+### 让入口真的存在
+
+第一版做完分类页，**前台没有任何链接指向它**——分类名还是纯文字。
+
+补上：
+
+- 列表项里的分类胶囊 → `<a href="/category/xxx">`
+- 文章页底部的标签 → `<a href="/tag/xxx">`
+- 侧栏分类索引
+
+**"功能做完了"和"用户能找到"是两件事。**
+
+### 验收
+
+```
+/category/cat-1        200
+/tag/tu-pian           200
+/page/1                200
+/page/999              404
+/category/不存在        404
+sitemap 收录分类页和标签页
+```
+
+---
+
+## 5B：全文 RSS 与页脚 ✅
+
+### feed.js
+
+```js
+<rss version="2.0">
+  <channel>
+    <title>黑鹊的博客</title>
+    <link>https://example.com/</link>
+    <lastBuildDate>Fri, 04 Dec 2026 09:10:06 GMT</lastBuildDate>
+    <atom:link href=".../feed.xml" rel="self" type="application/rss+xml"/>
+
+    <item>
+      <title>编辑文章测试</title>
+      <link>https://example.com/p/30</link>
+      <guid isPermaLink="true">https://example.com/p/30</guid>
+      <pubDate>…</pubDate>
+      <description>&lt;h2&gt;…完整正文…</description>
+    </item>
+  </channel>
+</rss>
+```
+
+### 必须处理的那个坑
+
+正文里的图片是**站内相对地址**：
+
+```html
+<img src="/uploads/a.png">
+```
+
+**自己站点没问题**（浏览器自动补域名），**但阅读器里没有"你的域名"这个上下文** → 图片全裂。
+
+所以发出去之前要重写：
+
+```js
+function absolutizeHtml(html, siteUrl) {
+    return html.replace(
+        /(src|href)="(\/(?!\/)[^"]*)"/g,
+        (whole, attr, path) => `${attr}="${siteUrl}${path}"`
+    );
+}
+```
+
+**这类问题在"浏览器里看一眼"永远发现不了。**
+
+### 其它决定
+
+- **全文**而不是摘要（个人博客惯例）
+- **草稿不进源**（只取 `published`）
+- **按时间倒序**，不受置顶影响
+- `<head>` 里加 `<link rel="alternate" type="application/rss+xml">`，阅读器能自动发现
+
+### 页脚
+
+```
+© 2026 站点名
+全部文章   测试   关于   友情链接 v2   RSS
+京 ICP 备 12345678 号
+```
+
+- 分类只列**有文章的**，最多 6 个
+- 固定页全列（这就是「页面」功能的存在感来源）
+- 备案号来自设置项 `site_beian`，**留空则完全不渲染**
+
+---
+
+## 5C：侧栏抽屉、字体与移动端 ✅
+
+### 主题收敛到一套
+
+删掉 `ink.css` / `warm.css`，只留 `editorial`。
+
+```js
+const DEFAULT_THEME = 'editorial';
+```
+
+> 三套主题意味着**每改一次样式要验三遍**。收敛之后样式问题才有唯一正确答案。
+
+### 抽屉：左侧浮层，不推挤文章
+
+```
+┌─┐
+│›│        ← 贴边把手，箭头朝右
+└─┘
+```
+
+| 要求 | 做法 |
+|---|---|
+| 在左边 | `position: fixed; left: 0` |
+| 不挤动文章 | **浮层**，`transform: translateX(-100%) → 0`，不参与布局 |
+| 提示可展开 | 把手箭头 `›`，展开后 `rotate(180deg)` 变 `‹` |
+| 收起方式 | 点抽屉外空白处 / Esc |
+
+**没加遮罩**——遮罩会压暗文章，和"不影响文章"矛盾。
+
+### 分类下拉与标签篇数
+
+```
+▸ 测试                  2      ← 点名字进分类页，点别处展开
+▾ 技术                  3
+    为什么用 SQLite
+    零依赖的代价
+    查看全部 →
+
+标签
+(你猜 1)(图片 1)(草稿 1)        ← 篇数很轻，不抢标签
+```
+
+分类名是链接，靠 `stopPropagation` 阻止冒泡到 `<summary>`——**跳转照常，下拉不展开**。
+
+### 手机：不要抽屉
+
+`≤900px` 时把手和抽屉整体隐藏，改用列表上方一条 `<details>` 折叠条（**纯 HTML，不需要 JS**）。
+
+### 阅读辅助
+
+右下角两个悬浮按钮，滚过 400px 才出现：
+
+| 按钮 | 作用 |
+|---|---|
+| `↑` | 回到顶部 |
+| `A` | 正文字号循环 小 → 中 → 大，存 localStorage |
+
+字号只改正文（`--reading-scale`），标题和间距不动。
+
+### 中文字体子集化
+
+| 字体 | 源文件 | 子集后 |
+|---|---|---|
+| 思源宋体 Source Han Serif SC | 23.4 MB OTF | **1.75 MB** |
+| 霞鹜文楷 LXGW WenKai | 24.7 MB TTF | **0.84 MB** |
+
+**字符范围**：GB2312 一级汉字 **3755 个**（用 Python 从编码表直接反解，不抄现成字表）+ ASCII + 标点 ≈ 3872 个字形。生僻字回退系统衬线。
+
+**只加载选中的那一套**：服务端按设置注入 `<style>@font-face</style>`，另一套根本不下载。
+
+```js
+const FONTS = [
+    { id: 'song', label: '思源宋体', family: 'SiteSong', file: 'song.woff2' },
+    { id: 'kai',  label: '霞鹜文楷', family: 'SiteKai',  file: 'kai.woff2' },
+];
+```
+
+`availableFonts()` 会检查文件是否存在——没生成就自动从列表消失，页面退回系统字体。
+
+**重新生成的步骤**见 `tools/subset-font.py` 头部注释。
+
+---
+
+## 本期踩的四个坑
+
+### ① PowerShell 把 UTF-8 文件写成乱码
+
+```powershell
+$text = Get-Content render.js -Raw     # 用系统 GBK 读
+Set-Content render.js -Value $text     # 再写成 UTF-8
+# → 整个文件变乱码，node --check 报 SyntaxError
+```
+
+**教训：改代码只用编辑工具，不要用 PowerShell 批量替换文件。**
+
+### ② 沙箱里 pip 装不进去
+
+```
+ERROR: Could not install packages due to an OSError:
+[Errno 13] Permission denied: '...\pip-unpack-xxx\fonttools.whl.metadata'
+```
+
+**绕过办法**：
+
+1. 从 PyPI 直接下载 wheel（`fonttools` 是 `py3-none-any`，`brotli` 要 `cp312-win_amd64`）
+2. `tar -xf` 解开（Windows 的 `Expand-Archive` 不认 `.whl`）
+3. 把解出的目录用 `;` 连起来设进 `PYTHONPATH`
+
+### ③ fontTools 命令行传参被吞
+
+```powershell
+python -m fontTools.subset $font --output-file=(Join-Path $out 'song.woff2')
+# → MissingGlyphsSubsettingError: {'...\song.woff2'}   输出路径被当成字形名
+```
+
+**改成 Python 脚本直接调 API**，不经过命令行。
+
+### ④ pip 残留的临时目录删不掉
+
+```
+Get-ChildItem : 对路径"...\pip-build-tracker-xxx"的访问被拒绝
+```
+
+先跑了 ACL 诊断脚本，结论是 **NOT_THIS_CLASS**（`WRITE_DAC` / `WRITE_OWNER` 都在，没有第三方包 ACE）——**说明不是权限问题，是沙箱层拦的**。最后在完全访问模式下删掉了。
+
+---
+
+## 本期验证
+
+```
+类型检查      exit=0
+测试          115 个，全过
+```
+
+新增的测试覆盖：
+
+| 用例 | 验什么 |
+|---|---|
+| 分类页可用短名访问 | 没填时 `cat-<id>` 兜底 |
+| 分类短名不能重复 | 冲突返回 409 |
+| 标签页用拼音短名 | `/tag/tu-pian` 能访问 |
+| 分页两页不重复 | 且 `/page/999` 返回 404 |
+| sitemap 收录分类/标签 | XML 里有对应 URL |
+| RSS 是全文、地址绝对 | 不残留 `/uploads/` |
+| 草稿不进订阅源 | 标题和正文都不出现 |
+| 页脚与备案号 | 填了显示、清空消失 |
+| 首页有抽屉和折叠条 | 结构存在 |
+| 字体只加载选中那套 | 切到 kai 后没有 SiteSong |
+| 只有 editorial 一套主题 | `/api/options` 返回 `['editorial']` |
+
+**一个测试教训**：加了侧栏之后，`分页` 用例开始失败——因为侧栏也输出 `/p/:id` 链接，整页提取 id 会重复。**改成只截取 `<ul id="post-list">` 那一段再比对。**
+
+---
+
+## 这一期的三条原则
+
+**① 先查事实，再定方案**
+
+不猜"大概没有分页"，而是跑一遍探测脚本拿到 404/200 的确切结果。
+
+**② 功能做完 ≠ 用户能找到**
+
+分类页做完但没有任何链接指向它，等于没做。**入口和功能同等重要。**
+
+**③ 新功能先回答两个问题**
+
+> 谁会用？怎么知道它真的被用了？
+
+答不上来的（比如 RSS 对只看微信的读者），**先不做，或者做了也不继续投入**。
