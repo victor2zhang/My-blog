@@ -36,7 +36,7 @@ const LAYOUTS = ['minimal', 'magazine', 'card'];
 const DEFAULT_THEME = 'editorial';
 
 /** 首页封面的默认图（后台可以替换） */
-const DEFAULT_HERO = '/assets/hero-girl.jpg';
+const DEFAULT_HERO = '/assets/hero-ink.jpg';
 
 /**
  * 可选的标题字体：每套都是单独子集化的 woff2，只加载选中的那一套

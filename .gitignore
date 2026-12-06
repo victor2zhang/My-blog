@@ -10,3 +10,7 @@ Thumbs.db
 # 上传的图片不进版本库
 public/uploads/
 
+# 头图候选：只有自己生成的 hero-ink.jpg 进仓库，其余（壁纸站来源）只留本地
+public/assets/hero-*.jpg
+!public/assets/hero-ink.jpg
+
