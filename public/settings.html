@@ -79,9 +79,17 @@
             </p>
 
             <p>
-                <label>备案号（留空则不显示）<br>
-                    <input name="site_beian" id="beian-input" placeholder="例如：京 ICP 备 12345678 号">
+                <label>ICP 备案号（留空则不显示）<br>
+                    <input name="site_beian" id="beian-input" placeholder="例如：京ICP备2026086521号">
                 </label>
+                <span class="field-hint">会自动链到 beian.miit.gov.cn。</span>
+            </p>
+
+            <p>
+                <label>公安备案号（留空则不显示）<br>
+                    <input name="site_police" id="police-input" placeholder="例如：京公网安备11010502030000号">
+                </label>
+                <span class="field-hint">仅公安联网备案通过后才需要填。</span>
             </p>
 
             <div class="form-actions">

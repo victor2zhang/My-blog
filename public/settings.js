@@ -8,6 +8,7 @@
     const layoutSelect = /** @type {HTMLSelectElement} */ (document.getElementById('layout-select'));
     const fontSelect = /** @type {HTMLSelectElement} */ (document.getElementById('font-select'));
     const beianInput = /** @type {HTMLInputElement} */ (document.getElementById('beian-input'));
+    const policeInput = /** @type {HTMLInputElement} */ (document.getElementById('police-input'));
     const embedHostsInput = /** @type {HTMLTextAreaElement} */ (document.getElementById('embed-hosts-input'));
 
     const heroInput = /** @type {HTMLInputElement} */ (document.getElementById('hero-input'));
@@ -75,6 +76,7 @@
         layoutSelect.value = settings.site_layout || 'minimal';
         fontSelect.value = settings.site_font || '';
         beianInput.value = settings.site_beian || '';
+        policeInput.value = settings.site_police || '';
 
         // 头图：没设置就显示默认那张
         renderHero(settings.site_hero || '');
@@ -98,6 +100,7 @@
                 site_layout: layoutSelect.value,
                 site_font: fontSelect.value,
                 site_beian: beianInput.value.trim(),
+                site_police: policeInput.value.trim(),
                 embed_hosts: embedHostsInput.value.trim(),
                 site_hero: heroInput.value.trim(),
             }),

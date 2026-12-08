@@ -220,6 +220,7 @@ function buildFooter(siteTitle) {
         categories: listCategories(),
         pages: listPages('published'),
         beian: getSetting('site_beian', ''),
+        police: getSetting('site_police', ''),
     });
 }
 
@@ -1084,6 +1085,9 @@ Sitemap: ${siteUrl}/sitemap.xml
             // 备案号：填了就显示在页脚
             const beian = form.get('site_beian');
             if (beian !== null) setSetting('site_beian', beian.trim());
+
+            const police = form.get('site_police');
+            if (police !== null) setSetting('site_police', police.trim());
 
             // 字体：只接受已经生成好的那几套
             const font = form.get('site_font');

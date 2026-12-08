@@ -1505,6 +1505,20 @@ html[data-theme="dark"] .tok-keyword {
   letter-spacing: 0.02em;
 }
 
+.footer-beian a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.footer-beian a:hover {
+  color: var(--accent);
+}
+
+.footer-dot {
+  margin: 0 8px;
+  color: var(--border-strong);
+}
+
 /* ------------------------- 首页左侧抽屉 ------------------------- */
 
 .home-columns {

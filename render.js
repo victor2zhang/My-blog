@@ -113,9 +113,9 @@ ${footer || ''}
 
 /**
  * 页脚：全部文章 + 分类入口 + 固定页 + RSS + 备案号
- * @param {{ siteTitle: string, categories?: any[], pages?: any[], beian?: string }} options
+ * @param {{ siteTitle: string, categories?: any[], pages?: any[], beian?: string, police?: string }} options
  */
-function renderFooter({ siteTitle, categories, pages, beian }) {
+function renderFooter({ siteTitle, categories, pages, beian, police }) {
     const year = new Date().getFullYear();
 
     const pageLinks = (pages || [])
@@ -128,6 +128,19 @@ function renderFooter({ siteTitle, categories, pages, beian }) {
         .map((category) => `<a href="/category/${escapeHtml(category.slug)}">${escapeHtml(category.name)}</a>`)
         .join('');
 
+    // ICP 备案号必须链到工信部
+    const icpHtml = beian
+        ? `<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">${escapeHtml(beian)}</a>`
+        : '';
+
+    // 公安备案号要带查询参数：只有数字部分
+    const policeDigits = String(police || '').replace(/\D/g, '');
+    const policeHtml = police
+        ? `<a href="https://beian.mps.gov.cn/#/query/webSearch?code=${encodeURIComponent(policeDigits)}" target="_blank" rel="noopener">${escapeHtml(police)}</a>`
+        : '';
+
+    const filings = [icpHtml, policeHtml].filter(Boolean).join('<span class="footer-dot">·</span>');
+
     return `<footer class="site-footer">
   <div class="footer-inner">
     <p class="footer-brand">© ${year} ${escapeHtml(siteTitle)}</p>
@@ -137,7 +150,7 @@ function renderFooter({ siteTitle, categories, pages, beian }) {
       ${pageLinks}
       <a href="/feed.xml">RSS</a>
     </nav>
-    ${beian ? `<p class="footer-beian">${escapeHtml(beian)}</p>` : ''}
+    ${filings ? `<p class="footer-beian">${filings}</p>` : ''}
   </div>
 </footer>`;
 }

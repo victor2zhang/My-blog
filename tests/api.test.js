@@ -1706,6 +1706,39 @@ test('/admin/account 需要登录', async () => {
     assert.ok(page.includes('confirm-input'), '应该有确认密码框');
 });
 
+test('备案号：ICP 与公安各带合规链接', async () => {
+    await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({
+            site_beian: '京ICP备2026086521号',
+            site_police: '京公网安备11010502030000号',
+        }).toString(),
+    });
+
+    const home = await (await fetch(base + '/home')).text();
+
+    assert.ok(home.includes('京ICP备2026086521号'), '应显示 ICP 号');
+    assert.ok(home.includes('https://beian.miit.gov.cn/'), 'ICP 号应链到工信部');
+
+    assert.ok(home.includes('京公网安备11010502030000号'), '应显示公安号');
+    assert.ok(
+        home.includes('beian.mps.gov.cn/#/query/webSearch?code=11010502030000'),
+        '公安号应带纯数字查询参数'
+    );
+
+    // 清空后都不显示
+    await fetch(base + '/api/settings', {
+        method: 'POST',
+        headers: { cookie },
+        body: new URLSearchParams({ site_beian: '', site_police: '' }).toString(),
+    });
+
+    const after = await (await fetch(base + '/home')).text();
+    assert.ok(!after.includes('京ICP备2026086521号'));
+    assert.ok(!after.includes('京公网安备11010502030000号'));
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 
