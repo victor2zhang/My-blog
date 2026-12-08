@@ -1745,6 +1745,25 @@ test('备案号：ICP 与公安各带合规链接', async () => {
     assert.ok(!after.includes('京公网安备11010502030000号'));
 });
 
+test('选头图页把媒体库的图也列出来', async () => {
+    // 先确保媒体库里有一张图
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const up = await fetch(base + '/api/media?name=hero-picker-test.png', {
+        method: 'POST',
+        headers: { cookie },
+        body: png,
+    });
+    const saved = await up.json();
+
+    const page = await (await fetch(base + '/admin/hero', { headers: { cookie } })).text();
+
+    assert.ok(page.includes('内置素材'), '应该有内置素材分组');
+    assert.ok(page.includes('媒体库'), '应该有媒体库分组');
+    assert.ok(page.includes(`value="${saved.url}"`), '媒体库的图应能点击选用');
+
+    await fetch(base + '/api/media/' + saved.id, { method: 'DELETE', headers: { cookie } });
+});
+
 test('登出后会话失效', async () => {
     await fetch(base + '/api/logout', { method: 'POST', headers: { cookie } });
 

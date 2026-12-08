@@ -290,35 +290,40 @@ function matchListRoute(pathname) {
 }
 
 /**
- * 头图对比页：把 assets 里所有 hero-* 图铺开，点一下就能换上
+ * 头图对比页：把 assets 里的图和媒体库的图铺开，点一下就能换上
  * @param {string} current 当前生效的图片地址
+ * @param {any[]} mediaList 媒体库
  * @returns {string}
  */
-function renderHeroPickerPage(current) {
+function renderHeroPickerPage(current, mediaList) {
     const assetsDir = path.join(PUBLIC_DIR, 'assets');
     /** @type {string[]} */
     let files = [];
 
     try {
-        files = fs.readdirSync(assetsDir).filter((name) => /^hero-.*\.(?:jpe?g|png|webp)$/i.test(name)).sort();
+        files = fs.readdirSync(assetsDir).filter((name) => /\.(?:jpe?g|png|webp)$/i.test(name)).sort();
     } catch (err) {
         files = [];
     }
 
-    const cards = files.map((name) => {
-        const url = '/assets/' + name;
+    const card = (url, label) => {
         const active = url === current;
 
         return `<form class="hero-card${active ? ' is-active' : ''}" method="post" action="/admin/hero">
     <button type="submit" name="hero" value="${escapeHtml(url)}" class="hero-card-btn" title="用这张">
-        <img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" loading="lazy">
+        <img src="${escapeHtml(url)}" alt="${escapeHtml(label)}" loading="lazy">
     </button>
     <div class="hero-card-meta">
-        <span class="hero-card-name">${escapeHtml(name)}</span>
-        ${active ? '<span class="hero-card-tag">当前</span>' : '<span class="hero-card-tag">用这张</span>'}
+        <span class="hero-card-name">${escapeHtml(label)}</span>
+        <span class="hero-card-tag">${active ? '当前' : '用这张'}</span>
     </div>
 </form>`;
-    }).join('\n');
+    };
+
+    const assetCards = files.map((name) => card('/assets/' + name, name)).join('\n');
+    const mediaCards = (mediaList || [])
+        .map((item) => card('/uploads/' + item.filename, item.original_name))
+        .join('\n');
 
     return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -342,9 +347,11 @@ function renderHeroPickerPage(current) {
         <h1 class="hero-picker-title">封面大图</h1>
         <p class="hero-picker-hint">点任意一张就换成它。当前用的是高亮那张。</p>
 
-        <div class="hero-grid">
-${cards || '<p class="empty">assets 里还没有 hero-* 图片</p>'}
-        </div>
+        ${assetCards ? `<h2 class="picker-group-title">内置素材</h2>
+        <div class="hero-grid">${assetCards}</div>` : ''}
+
+        ${mediaCards ? `<h2 class="picker-group-title">媒体库</h2>
+        <div class="hero-grid">${mediaCards}</div>` : '<p class="empty">媒体库还没有图片，去 <a href="/admin/media">媒体库</a> 上传。</p>'}
     </div>
 </body>
 </html>`;
@@ -429,7 +436,7 @@ const server = http.createServer((req, res) =>{
 
         if (req.method === 'GET') {
             const current = getSetting('site_hero', '') || DEFAULT_HERO;
-            return sendHtml(res, renderHeroPickerPage(current));
+            return sendHtml(res, renderHeroPickerPage(current, listMedia()));
         }
 
         if (req.method === 'POST') {
