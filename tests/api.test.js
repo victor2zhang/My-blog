@@ -14,6 +14,7 @@ const dbFile = path.join(os.tmpdir(), `blog-test-${Date.now()}.db`);
 process.env.DB_PATH = dbFile;
 
 const { server } = require('../server.js');
+const { createPost } = require('../db.js');
 
 let base = '';
 let cookie = '';
@@ -43,6 +44,11 @@ before(async () => {
     const addr = server.address();
     const actualPort = typeof addr === 'object' && addr ? addr.port : 0;
     base = `http://127.0.0.1:${actualPort}`;
+
+    // 空库不再自动塞示例文章，测试自己造三篇
+    createPost('第一篇', '这是第一篇文章的正文。', null, 'published');
+    createPost('第二篇', '这是第二篇文章的正文。', null, 'published');
+    createPost('第三篇', '这是第三篇文章的正文。', null, 'published');
 });
 
 after(async () => {

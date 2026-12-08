@@ -169,14 +169,7 @@ if(userRow.n===0){
     console.log('请您改成自己的密码！');
 }
 
-const { n } = db.prepare('SELECT COUNT(*) AS n FROM posts').get();
-
-if(n===0){
-    const insert = db.prepare(`INSERT INTO posts (title, body) VALUES (?, ?)`);
-    insert.run('第一篇', '这是第一篇文章的正文。');
-    insert.run('第二篇', '这是第二篇文章的正文。');
-    insert.run('第三篇', '这是第三篇文章的正文。');
-}
+// 空库不再自动塞示例文章：正式站点要的是干净的空白，不是「第一篇」
 
 /**
  * 文章列表
