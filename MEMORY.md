@@ -218,6 +218,24 @@ player.bilibili.com   www.youtube.com   www.youtube-nocookie.com   player.vimeo.
 页面右侧（桌面）有一个**左侧浮层抽屉**：贴边把手 `›`，展开不推挤文章，点空白或 Esc 收起。
 手机（`≤900px`）没有抽屉，用列表上方的 `<details>` 折叠条。
 
+## 部署（2026-12-08 上线，IP 可访问）
+
+| 项 | 值 |
+|---|---|
+| 服务器 | 腾讯云 `82.157.166.41`（Ubuntu 26.04，3.6 GB 内存） |
+| SSH | `ssh dafeiyu`（`~/.ssh/config` 已配好，密钥 `id_ed25519_dafeiyu`） |
+| 代码 | `/srv/blog`（从 GitHub clone） |
+| Node | **`/opt/node22/bin/node`**（v22.20.0）；系统 node 20 留给 SillyTavern |
+| 服务 | systemd `blog.service`，`WorkingDirectory=/srv/blog`，`DB_PATH=/srv/blog/blog.db` |
+| 反代 | nginx 80 → `127.0.0.1:3002`，配置 `/etc/nginx/sites-available/blog` |
+| 数据库 | `/srv/blog/blog.db`（从本机 scp 过去的） |
+| 更新 | `cd /srv/blog && git pull && sudo systemctl restart blog` |
+| 日志 | `journalctl -u blog -f` |
+
+**同机还有 SillyTavern**：`/home/ubuntu/myTavern/SillyTavern-release`，占用 8000 端口，跑在系统 node 20 上——**不要动它**。
+
+**待办**：域名解析 + certbot 上 HTTPS；ufw 限制 3002/8000 只走 nginx。
+
 ## 账号
 
 `/admin/account`（后台导航「账号」）：改用户名和密码，**任何改动都要先验证当前密码**。
