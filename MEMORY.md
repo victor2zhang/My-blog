@@ -236,6 +236,12 @@ player.bilibili.com   www.youtube.com   www.youtube-nocookie.com   player.vimeo.
 
 **待办**：域名解析 + certbot 上 HTTPS；ufw 限制 3002/8000 只走 nginx。
 
+**已在 2026-12-08 完成**：`https://yangxili.art` 上线（Let's Encrypt 证书，80 自动跳 443）。
+
+> ⚠️ 在服务器上跑任何脚本，**必须显式 `DB_PATH=/srv/blog/blog.db`**，或者在 `/srv/blog` 目录里跑。
+> 否则 `db.js` 会用相对路径 `blog.db`，在 cwd（比如 `/home/ubuntu`）**新建一个空库**，还会自动建 admin 账号。
+> 2026-12-08 就因此误建过一个 `/home/ubuntu/blog.db`（已删）。
+
 ## 账号
 
 `/admin/account`（后台导航「账号」）：改用户名和密码，**任何改动都要先验证当前密码**。
